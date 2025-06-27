@@ -45,4 +45,18 @@ const auth = async (req, res, next) => {
   }
 };
 
-module.exports = auth;
+// Middleware to check if user is an organizer
+const requireOrganizer = (req, res, next) => {
+  if (!req.user || req.user.role !== 'organizer') {
+    return res.status(403).json({
+      success: false,
+      message: 'Access denied. Organizer role required.'
+    });
+  }
+  next();
+};
+
+module.exports = {
+  auth,
+  requireOrganizer
+};
