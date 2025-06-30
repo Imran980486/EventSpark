@@ -54,6 +54,8 @@ app.use(
 /* ───────────  Routes  ─────────── */
 app.use("/api/auth",    require("./routes/authRoutes"));
 app.use("/api",         require("./routes/healthRoutes"));
+app.use("/api/organizer", require("./routes/organizerEventRoutes"));
+app.use("/api", require("./routes/publicEventRoutes"));
 
 // Error handling middleware
 app.use((err, req, res, next) => {
