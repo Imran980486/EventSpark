@@ -11,12 +11,32 @@ const eventSchema = new mongoose.Schema({
     trim: true
   },
   date: {
-    type: Date,
+    type: String,
+    required: true
+  },
+  time: {
+    type: String,
     required: true
   },
   location: {
     type: String,
-    trim: true
+    trim: true,
+    required: true
+  },
+  ticketQuantity: {
+    type: Number,
+    required: true,
+    min: 1
+  },
+  availableTickets: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  ticketPrice: {
+    type: Number,
+    required: true,
+    min: 0
   },
   organizer: {
     type: mongoose.Schema.Types.ObjectId,

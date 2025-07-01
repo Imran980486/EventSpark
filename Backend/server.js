@@ -74,6 +74,11 @@ app.use("*", (req, res) => {
   });
 });
 
+console.log('JWT_SECRET:', process.env.JWT_SECRET);
+console.log('EMAIL_USER:', process.env.EMAIL_USER);
+console.log('EMAIL_PASSWORD:', process.env.EMAIL_PASSWORD);
+console.log('MONGODB_URI:', process.env.MONGODB_URI);
+
 app.listen(PORT, () => {
   console.log(`EventSpark Auth Backend is running on port ${PORT}!`);
 });
