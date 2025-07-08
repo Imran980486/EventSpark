@@ -14,7 +14,7 @@ import LandingPage from "./components/LandingPage";
 import axios from "axios";
 
 function App() {
-  const [user, setUser] = useState(null); // { name, role, ... }
+  const [user, setUser] = useState(null); 
   const [loading, setLoading] = useState(true);
 
   // Check for JWT and fetch user info

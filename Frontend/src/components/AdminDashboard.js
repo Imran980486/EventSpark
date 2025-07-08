@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 const AdminDashboard = () => {
   const stats = [
@@ -53,6 +53,65 @@ const AdminDashboard = () => {
       time: "2 hours ago",
     },
   ];
+
+  // --- Manage Users State ---
+  const [users, setUsers] = useState({ admin: [], organizer: [], user: [] });
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addForm, setAddForm] = useState({
+    name: "",
+    email: "",
+    phoneNumber: "",
+    role: "organizer",
+  });
+  const [addStatus, setAddStatus] = useState("");
+  const [addLoading, setAddLoading] = useState(false);
+
+  // Accordion state for Manage Users modal
+  const [openRole, setOpenRole] = useState("admin");
+
+  // Fetch users function (move outside useEffect)
+  const API_URL = process.env.REACT_APP_API_URL;
+  const fetchUsers = async () => {
+    setLoadingUsers(true);
+    try {
+      const res = await fetch(`${API_URL}/api/auth/users`);
+      const data = await res.json();
+      if (data.success) setUsers(data.users);
+    } catch (e) {}
+    setLoadingUsers(false);
+  };
+
+  // Fetch users on mount and after add
+  useEffect(() => {
+    fetchUsers();
+    // eslint-disable-next-line
+  }, [addStatus]);
+
+  // Add user handler
+  const handleAddUser = async (e) => {
+    e.preventDefault();
+    setAddLoading(true);
+    setAddStatus("");
+    try {
+      const res = await fetch(`${API_URL}/api/auth/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(addForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setAddStatus("Invite sent successfully!");
+        setAddForm({ name: "", email: "", phoneNumber: "", role: "organizer" });
+        setShowAddModal(false);
+      } else {
+        setAddStatus(data.message || "Failed to add user");
+      }
+    } catch (e) {
+      setAddStatus("Failed to add user");
+    }
+    setAddLoading(false);
+  };
 
   return (
     <div className="space-y-6 px-2 sm:px-4 md:px-8 lg:px-16 xl:px-32 max-w-7xl mx-auto w-full">
@@ -149,6 +208,178 @@ const AdminDashboard = () => {
           </button>
         </div>
       </div>
+
+      {/* Manage Users Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30">
+          <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-slate-800">
+                Manage Users
+              </h2>
+              <button
+                className="text-slate-500 hover:text-slate-800 text-2xl font-bold"
+                onClick={() => setShowAddModal(false)}
+              >
+                &times;
+              </button>
+            </div>
+            <div className="flex flex-col gap-2 mb-6">
+              <div className="flex justify-end mb-2">
+                <button
+                  className="text-xs px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border"
+                  onClick={fetchUsers}
+                >
+                  Refresh
+                </button>
+              </div>
+              {["admin", "organizer", "user"].map((role) => (
+                <div key={role} className="border rounded-lg mb-1">
+                  <button
+                    className={`w-full text-left px-4 py-2 flex items-center justify-between rounded-t-lg transition-colors duration-150 ${
+                      openRole === role
+                        ? "bg-blue-50 text-blue-700"
+                        : "bg-slate-50 text-slate-700 hover:bg-blue-100"
+                    }`}
+                    onClick={() => setOpenRole(role)}
+                    style={{
+                      fontWeight: 500,
+                      fontSize: "1rem",
+                      letterSpacing: 0.2,
+                    }}
+                  >
+                    <span className="capitalize">{role}s</span>
+                    <span className="ml-2 text-base">
+                      {openRole === role ? "▲" : "▼"}
+                    </span>
+                  </button>
+                  {openRole === role && (
+                    <div className="overflow-x-auto px-4 pb-2">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr>
+                            <th className="text-left py-1 px-2">Name</th>
+                            <th className="text-left py-1 px-2">Email</th>
+                            <th className="text-left py-1 px-2">Verified</th>
+                            <th className="text-left py-1 px-2">Joined</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {users[role]?.length === 0 ? (
+                            <tr>
+                              <td colSpan={4} className="text-slate-400 py-2">
+                                No {role}s
+                              </td>
+                            </tr>
+                          ) : (
+                            users[role].map((u) => (
+                              <tr key={u._id || u.email}>
+                                <td className="py-1 px-2">{u.name}</td>
+                                <td className="py-1 px-2">{u.email}</td>
+                                <td className="py-1 px-2">
+                                  {u.isEmailVerified ? "Yes" : "No"}
+                                </td>
+                                <td className="py-1 px-2">
+                                  {u.createdAt
+                                    ? new Date(u.createdAt).toLocaleDateString()
+                                    : "-"}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="border-t pt-4 mt-4">
+              <h3 className="text-lg font-medium mb-4 text-slate-700">
+                Add Organizer or Admin
+              </h3>
+              <form onSubmit={handleAddUser} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Name</label>
+                  <input
+                    type="text"
+                    className="w-full border rounded px-3 py-2"
+                    value={addForm.name}
+                    onChange={(e) =>
+                      setAddForm((f) => ({ ...f, name: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    className="w-full border rounded px-3 py-2"
+                    value={addForm.email}
+                    onChange={(e) =>
+                      setAddForm((f) => ({ ...f, email: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    className="w-full border rounded px-3 py-2"
+                    value={addForm.phoneNumber}
+                    onChange={(e) =>
+                      setAddForm((f) => ({ ...f, phoneNumber: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Role</label>
+                  <select
+                    className="w-full border rounded px-3 py-2"
+                    value={addForm.role}
+                    onChange={(e) =>
+                      setAddForm((f) => ({ ...f, role: e.target.value }))
+                    }
+                    required
+                  >
+                    <option value="organizer">Organizer</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                <div className="flex justify-end gap-2 mt-2">
+                  <button
+                    type="button"
+                    className="px-4 py-2 rounded bg-slate-200 text-slate-700"
+                    onClick={() => setShowAddModal(false)}
+                    disabled={addLoading}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded bg-blue-600 text-white font-medium hover:bg-blue-700"
+                    disabled={addLoading}
+                  >
+                    {addLoading ? "Adding..." : "Add User"}
+                  </button>
+                </div>
+                {addStatus && (
+                  <div className="mt-2 text-center text-blue-600">
+                    {addStatus}
+                  </div>
+                )}
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
