@@ -154,6 +154,7 @@ const resetPassword = async (email, otp, newPassword) => {
     user.password = newPassword;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
+    user.isEmailVerified = true;
     await user.save();
 
     return {
@@ -251,6 +252,43 @@ const verifyEmailOTP = async (email, otp) => {
   }
 };
 
+// Create user and send invite (admin/organizer)
+const createUserAndSendInvite = async ({ name, email, role }) => {
+  // Check if user already exists
+  let user = await User.findOne({ email });
+  if (user) {
+    if (user.role === role) {
+      throw new Error("User with this email already exists and already has this role");
+    }
+    // Update role
+    user.role = role;
+    await user.save();
+    // Send notification email about role change
+    await sendOTPEmail(email, '', 'rolechange', role);
+    return { success: true, user: user.toJSON(), message: `User role updated to ${role} and notified by email.` };
+  }
+  // Generate a random password (temporary)
+  const tempPassword = crypto.randomBytes(8).toString("hex");
+  // Generate reset token for password setup
+  const otp = generateOTP();
+  const resetToken = crypto.createHash("sha256").update(otp).digest("hex");
+  const resetExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+  // Create user (unverified)
+  user = new User({
+    name,
+    email,
+    password: tempPassword,
+    role,
+    isEmailVerified: false,
+    resetPasswordToken: resetToken,
+    resetPasswordExpires: resetExpires,
+  });
+  await user.save();
+  // Send invite email with reset link (use OTP as code)
+  await sendOTPEmail(email, otp, "invite");
+  return { success: true, user: user.toJSON() };
+};
+
 module.exports = {
   registerUser,
   loginUser,
@@ -259,4 +297,5 @@ module.exports = {
   getUserProfile,
   verifyOTP,
   verifyEmailOTP,
+  createUserAndSendInvite,
 };
