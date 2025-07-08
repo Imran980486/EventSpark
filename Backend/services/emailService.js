@@ -16,48 +16,39 @@ const generateOTP = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
-// Send OTP email (type: 'verify' or 'reset')
-const sendOTPEmail = async (email, otp, type = "reset") => {
+// Send OTP email (type: 'verify' or 'reset' or 'invite')
+const sendOTPEmail = async (email, otp, type = "verify", role = "") => {
   try {
     const transporter = createTransporter();
-    let subject, html;
+    let subject, text, html;
     if (type === "verify") {
-      subject = "Verify Your Email - EventSpark";
-      html = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #333; text-align: center;">Email Verification</h2>
-          <p>Hello,</p>
-          <p>Thank you for signing up for EventSpark! Please verify your email address using the OTP below:</p>
-          <div style="background-color: #f4f4f4; padding: 20px; text-align: center; margin: 20px 0;">
-            <h1 style="color: #007bff; font-size: 32px; margin: 0; letter-spacing: 5px;">${otp}</h1>
-          </div>
-          <p>This OTP will expire in 10 minutes.</p>
-          <p>If you did not sign up for EventSpark, please ignore this email.</p>
-          <p>Best regards,<br>The EventSpark Team</p>
-        </div>
-      `;
+      subject = "Verify your email for EventSpark";
+      text = `Your verification code is: ${otp}`;
+      html = `<p>Your verification code is: <b>${otp}</b></p>`;
+    } else if (type === "reset") {
+      subject = "Reset your EventSpark password";
+      text = `Your password reset code is: ${otp}`;
+      html = `<p>Your password reset code is: <b>${otp}</b></p>`;
+    } else if (type === "invite") {
+      subject = `Congratulations! You've been added as an ${role} on EventSpark`;
+      text = `Congratulations! You have been added as an ${role} on EventSpark.\n\nYour temporary password is: ${otp}\n\nPlease use this password in the 'Reset Password' flow to set your own password and activate your account.`;
+      html = `<p>Congratulations! You have been added as an <b>${role}</b> on <b>EventSpark</b>.</p><p>Your temporary password is: <b>${otp}</b></p><p>Please use this password in the <b>Reset Password</b> flow to set your own password and activate your account.</p>`;
+    } else if (type === "rolechange") {
+      subject = `Your EventSpark role has been updated to ${role}`;
+      text = `Your role on EventSpark has been changed. You are now an ${role}.`;
+      html = `<p>Your role on <b>EventSpark</b> has been changed. You are now an <b>${role}</b>.</p>`;
     } else {
-      subject = "Password Reset OTP - EventSpark";
-      html = `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #333; text-align: center;">Password Reset Request</h2>
-          <p>Hello,</p>
-          <p>You have requested to reset your password for your EventSpark account.</p>
-          <p>Your OTP (One-Time Password) is:</p>
-          <div style="background-color: #f4f4f4; padding: 20px; text-align: center; margin: 20px 0;">
-            <h1 style="color: #007bff; font-size: 32px; margin: 0; letter-spacing: 5px;">${otp}</h1>
-          </div>
-          <p>This OTP will expire in 10 minutes.</p>
-          <p>If you didn't request this password reset, please ignore this email.</p>
-          <p>Best regards,<br>The EventSpark Team</p>
-        </div>
-      `;
+      subject = "EventSpark Notification";
+      text = `Your code is: ${otp}`;
+      html = `<p>Your code is: <b>${otp}</b></p>`;
     }
+
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: email,
-      subject,
-      html,
+      subject: subject,
+      text: text,
+      html: html,
     };
     const info = await transporter.sendMail(mailOptions);
     console.log("Email sent: ", info.messageId);
@@ -72,7 +63,6 @@ const sendOTPEmail = async (email, otp, type = "reset") => {
 const sendWelcomeEmail = async (email, name) => {
   try {
     const transporter = createTransporter();
-
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: email,
@@ -87,7 +77,6 @@ const sendWelcomeEmail = async (email, name) => {
         </div>
       `,
     };
-
     const info = await transporter.sendMail(mailOptions);
     console.log("Welcome email sent: ", info.messageId);
     return true;
