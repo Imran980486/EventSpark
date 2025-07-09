@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
 const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
   const [formData, setFormData] = useState({
@@ -9,9 +9,11 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
     venue: "",
     category: "",
     totalSeats: "",
+    image: null,
   });
-
   const [errors, setErrors] = useState({});
+  const [fileInputKey, setFileInputKey] = useState(Date.now());
+  const fileInputRef = useRef(null);
 
   const categories = [
     "Technology",
@@ -25,7 +27,6 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
     "Others",
   ];
 
-  // Pre-fill form when event data changes
   useEffect(() => {
     if (event) {
       setFormData({
@@ -35,23 +36,29 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
         time: event.time || "",
         venue: event.venue || "",
         category: event.category || "",
-        totalSeats: event.capacity || "",
+        totalSeats: event.totalSeats || event.capacity || "",
+        image: null, // always null initially
+        imageUrl: event.imageUrl || "",
       });
+      setFileInputKey(Date.now());
     }
   }, [event]);
 
   const handleInputChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, files } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: type === "file" ? files[0] : value,
     }));
     if (errors[name]) {
-      setErrors((prev) => ({
-        ...prev,
-        [name]: "",
-      }));
+      setErrors((prev) => ({ ...prev, [name]: "" }));
     }
+  };
+
+  const handleRemoveImage = () => {
+    setFormData((prev) => ({ ...prev, image: null, imageUrl: "" }));
+    setFileInputKey(Date.now());
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const validateForm = () => {
@@ -72,7 +79,11 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (validateForm()) {
-      onSubmit({ ...formData, id: event.id });
+      const submitData = { ...formData };
+      if (!formData.image) {
+        delete submitData.image;
+      }
+      onSubmit(submitData);
     }
   };
 
@@ -128,7 +139,6 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
                 <p className="text-red-500 text-xs mt-1">{errors.name}</p>
               )}
             </div>
-
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
                 Category *
@@ -141,12 +151,13 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
                   errors.category ? "border-red-500" : "border-slate-300"
                 }`}
               >
-                <option value="">Select category</option>
+                {" "}
+                <option value="">Select category</option>{" "}
                 {categories.map((category) => (
                   <option key={category} value={category}>
                     {category}
                   </option>
-                ))}
+                ))}{" "}
               </select>
               {errors.category && (
                 <p className="text-red-500 text-xs mt-1">{errors.category}</p>
@@ -154,6 +165,95 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
             </div>
           </div>
 
+          {/* Image Upload */}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Event Image
+            </label>
+            {/* Show current image if exists and no new image selected */}
+            {formData.imageUrl && !formData.image && (
+              <div className="relative inline-block mb-2">
+                <img
+                  src={formData.imageUrl}
+                  alt="Current"
+                  className="rounded-lg max-h-32 object-contain border"
+                />
+                <button
+                  type="button"
+                  className="absolute top-1 left-1 bg-white bg-opacity-80 rounded-full p-1 shadow hover:bg-red-100 text-slate-500 hover:text-red-600"
+                  style={{ lineHeight: 0 }}
+                  onClick={handleRemoveImage}
+                  aria-label="Remove image"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            )}
+            {/* Show preview if new image selected */}
+            {formData.image && (
+              <div className="relative inline-block mb-2">
+                <img
+                  src={URL.createObjectURL(formData.image)}
+                  alt="Preview"
+                  className="rounded-lg max-h-32 object-contain border"
+                />
+                <button
+                  type="button"
+                  className="absolute top-1 left-1 bg-white bg-opacity-80 rounded-full p-1 shadow hover:bg-red-100 text-slate-500 hover:text-red-600"
+                  style={{ lineHeight: 0 }}
+                  onClick={handleRemoveImage}
+                  aria-label="Remove image"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            )}
+            {/* File input for new image */}
+            {!formData.image && (
+              <>
+                <input
+                  key={fileInputKey}
+                  type="file"
+                  name="image"
+                  accept="image/*"
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 border-slate-300"
+                  ref={fileInputRef}
+                />
+                <p className="text-xs text-red-500 mt-1">
+                  Allowed file types: JPG, PNG, GIF. Max size: 5MB.
+                </p>
+              </>
+            )}
+          </div>
+
+          {/* Description */}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-2">
               Description *
@@ -204,7 +304,7 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
                 className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                   errors.time ? "border-red-500" : "border-slate-300"
                 }`}
-                placeholder="--:--"
+                placeholder="hh:mm"
               />
               {errors.time && (
                 <p className="text-red-500 text-xs mt-1">{errors.time}</p>
@@ -222,7 +322,7 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
                 className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                   errors.totalSeats ? "border-red-500" : "border-slate-300"
                 }`}
-                placeholder="100"
+                placeholder="Enter total seats"
                 min={1}
               />
               {errors.totalSeats && (
@@ -243,7 +343,7 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
               className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                 errors.venue ? "border-red-500" : "border-slate-300"
               }`}
-              placeholder="Enter venue address"
+              placeholder="Enter venue"
             />
             {errors.venue && (
               <p className="text-red-500 text-xs mt-1">{errors.venue}</p>
@@ -251,7 +351,7 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end space-x-3 pt-4 border-t border-slate-200">
+          <div className="flex justify-end space-x-3">
             <button
               type="button"
               onClick={onClose}
@@ -261,7 +361,7 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
             </button>
             <button
               type="submit"
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
             >
               Update Event
             </button>
