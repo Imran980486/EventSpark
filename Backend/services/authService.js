@@ -258,14 +258,20 @@ const createUserAndSendInvite = async ({ name, email, role }) => {
   let user = await User.findOne({ email });
   if (user) {
     if (user.role === role) {
-      throw new Error("User with this email already exists and already has this role");
+      throw new Error(
+        "User with this email already exists and already has this role"
+      );
     }
     // Update role
     user.role = role;
     await user.save();
     // Send notification email about role change
-    await sendOTPEmail(email, '', 'rolechange', role);
-    return { success: true, user: user.toJSON(), message: `User role updated to ${role} and notified by email.` };
+    await sendOTPEmail(email, "", "rolechange", role);
+    return {
+      success: true,
+      user: user.toJSON(),
+      message: `User role updated to ${role} and notified by email.`,
+    };
   }
   // Generate a random password (temporary)
   const tempPassword = crypto.randomBytes(8).toString("hex");
