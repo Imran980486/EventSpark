@@ -30,8 +30,6 @@ const OrganizerPanel = ({ user }) => {
       })
       .catch(() => setLoading(false));
   }, [user]);
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   // Fetch events from backend
@@ -130,25 +128,6 @@ const OrganizerPanel = ({ user }) => {
   const handleDeleteEvent = (event) => {
     setSelectedEvent(event);
     setShowDeleteModal(true);
-  };
-
-  // Add event handler
-  const handleAddEvent = async (formData) => {
-    // formData comes from AddEventModal
-    const payload = { ...formData, createdBy: user._id };
-    // You may need to handle file upload separately if image is a file
-    try {
-      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/events`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setEvents((evts) => [...evts, data.event]);
-        setShowAddModal(false);
-      }
-    } catch {}
   };
 
   const getStatusColor = (status) => {

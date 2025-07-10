@@ -44,12 +44,6 @@ const AdminDashboard = () => {
     role: "organizer",
   });
   const [addStatus, setAddStatus] = useState("");
-  const [addForm, setAddForm] = useState({
-    name: "",
-    email: "",
-    phoneNumber: "",
-    role: "organizer",
-  });
   const [addLoading, setAddLoading] = useState(false);
   const [refreshStatus, setRefreshStatus] = useState("");
 
@@ -98,15 +92,22 @@ const AdminDashboard = () => {
   // Fetch events
   const fetchEvents = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/events`);
+      const token = localStorage.getItem("token");
+      const res = await fetch(`${API_URL}/api/events`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       const data = await res.json();
-      if (data.success) setEvents(data.events);
+      // For admin, events are in data.data.events
+      if (data.success && data.data && data.data.events)
+        setEvents(data.data.events);
+      else if (data.success && data.events) setEvents(data.events); // fallback for older API
     } catch {}
   };
 
   useEffect(() => {
     fetchKPI();
     fetchEvents();
+    fetchUsers();
   }, []);
 
   // Add user handler
@@ -185,7 +186,14 @@ const AdminDashboard = () => {
   };
 
   return (
-    <div className="space-y-6 px-4 w-full ml-4" style={{ maxWidth: 1200 }}>
+    <div
+      className="space-y-6 w-full mx-auto"
+      style={{
+        maxWidth: "1440px",
+        paddingLeft: "2.5rem",
+        paddingRight: "2.5rem",
+      }}
+    >
       {/* Page Header */}
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
         <div>
@@ -258,32 +266,47 @@ const AdminDashboard = () => {
             All Events
           </h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
+            <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
+              <thead className="bg-slate-50">
                 <tr>
-                  <th className="text-left py-1 px-2">Event Name</th>
-                  <th className="text-left py-1 px-2">Date</th>
-                  <th className="text-left py-1 px-2">Organizer Name</th>
-                  <th className="text-left py-1 px-2">Organizer Email</th>
+                  <th className="text-left py-2 px-3 font-semibold">
+                    Event Name
+                  </th>
+                  <th className="text-left py-2 px-3 font-semibold">Date</th>
+                  <th className="text-left py-2 px-3 font-semibold">
+                    Organizer Name
+                  </th>
+                  <th className="text-left py-2 px-3 font-semibold">
+                    Organizer Email
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {events.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="text-slate-400 py-2">
+                    <td colSpan={4} className="text-slate-400 py-4 text-center">
                       No events found
                     </td>
                   </tr>
                 ) : (
-                  events.map((ev) => (
-                    <tr key={ev._id}>
-                      <td className="py-1 px-2">{ev.name}</td>
-                      <td className="py-1 px-2">
+                  events.map((ev, idx) => (
+                    <tr
+                      key={ev._id}
+                      className={
+                        (idx % 2 === 0 ? "bg-white" : "bg-slate-50") +
+                        " hover:bg-blue-50 transition-colors border-b border-slate-200 last:border-b-0"
+                      }
+                    >
+                      <td className="py-2 px-3 whitespace-nowrap">{ev.name}</td>
+                      <td className="py-2 px-3 whitespace-nowrap">
                         {ev.date ? new Date(ev.date).toLocaleDateString() : "-"}
+                        {ev.time ? ` ${formatTimeTo12Hour(ev.time)}` : ""}
                       </td>
-                      <td className="py-1 px-2">{ev.organizer?.name || "-"}</td>
-                      <td className="py-1 px-2">
-                        {ev.organizer?.email || "-"}
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        {ev.organizer?.name || ev.createdBy?.name || "-"}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        {ev.organizer?.email || ev.createdBy?.email || "-"}
                       </td>
                     </tr>
                   ))
@@ -300,18 +323,18 @@ const AdminDashboard = () => {
           </h2>
           <div className="space-y-3">
             <button
-              className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              className="w-full bg-gradient-to-r from-blue-100 to-blue-200 text-blue-900 py-2 px-4 rounded-xl border border-blue-200 shadow-sm font-semibold text-base hover:from-blue-200 hover:to-blue-300 hover:shadow-md transition-all duration-150"
               onClick={() => setShowAddModal(true)}
             >
               Manage Users
             </button>
-            <button className="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors text-sm font-medium">
+            <button className="w-full bg-gradient-to-r from-blue-100 to-blue-200 text-blue-900 py-2 px-4 rounded-xl border border-blue-200 shadow-sm font-semibold text-base hover:from-blue-200 hover:to-blue-300 hover:shadow-md transition-all duration-150">
               Approve Events
             </button>
-            <button className="w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium">
+            <button className="w-full bg-gradient-to-r from-blue-100 to-blue-200 text-blue-900 py-2 px-4 rounded-xl border border-blue-200 shadow-sm font-semibold text-base hover:from-blue-200 hover:to-blue-300 hover:shadow-md transition-all duration-150">
               Generate Reports
             </button>
-            <button className="w-full bg-slate-100 text-slate-700 py-2 px-4 rounded-lg hover:bg-slate-200 transition-colors text-sm font-medium">
+            <button className="w-full bg-gradient-to-r from-blue-50 to-blue-100 text-blue-800 py-2 px-4 rounded-xl border border-blue-100 shadow-sm font-semibold text-base hover:from-blue-100 hover:to-blue-200 hover:shadow-md transition-all duration-150">
               System Settings
             </button>
           </div>
@@ -320,7 +343,7 @@ const AdminDashboard = () => {
 
       {/* Manage Users Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-10">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-200 bg-opacity-20">
           <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-4xl">
             {/* Make modal body scrollable if content is tall */}
             <div style={{ maxHeight: "70vh", overflowY: "auto" }}>
@@ -375,104 +398,88 @@ const AdminDashboard = () => {
                       }}
                     >
                       <span className="capitalize flex items-center">
-                        {openRoles.includes(role) ? (
-                          <span className="mr-2 transition-transform duration-200 rotate-90">
-                            ▶
-                          </span>
-                        ) : (
-                          <span className="mr-2 transition-transform duration-200">
-                            ▶
-                          </span>
-                        )}
+                        <span
+                          className={`mr-2 transition-transform duration-200 ${
+                            openRoles.includes(role) ? "rotate-90" : ""
+                          }`}
+                          style={{
+                            fontSize: "0.85em",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            color: "#94a3b8",
+                          }}
+                        >
+                          ▶
+                        </span>
                         {role}s
                       </span>
                     </button>
                     {openRoles.includes(role) && (
                       <div className="overflow-x-auto px-4 pb-2">
-                        <table className="w-full text-sm">
-                          <thead>
+                        <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
+                          <thead className="bg-slate-50">
                             <tr>
-                              <th className="text-left py-1 px-2">Name</th>
-                              <th className="text-left py-1 px-2">Email</th>
-                              <th className="text-left py-1 px-2">Verified</th>
-                              <th className="text-left py-1 px-2">Joined</th>
-                              <th className="text-left py-1 px-2">Role</th>
+                              <th className="text-left py-2 px-3 font-semibold">
+                                Name
+                              </th>
+                              <th className="text-left py-2 px-3 font-semibold">
+                                Email
+                              </th>
+                              <th className="text-left py-2 px-3 font-semibold">
+                                Verified
+                              </th>
+                              <th className="text-left py-2 px-3 font-semibold">
+                                Joined
+                              </th>
+                              <th className="text-left py-2 px-3 font-semibold">
+                                Role
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
-                            {role !== "user" &&
-                              users[role]?.length > 0 &&
-                              users[role].map((u) => (
-                                <tr key={u._id || u.email}>
-                                  <td className="py-1 px-2">{u.name}</td>
-                                  <td className="py-1 px-2">{u.email}</td>
-                                  <td className="py-1 px-2">
-                                    {u.isEmailVerified ? "Yes" : "No"}
+                            {users[role]?.length > 0 &&
+                              users[role].map((u, idx) => (
+                                <tr
+                                  key={u._id || u.email}
+                                  className={
+                                    (idx % 2 === 0
+                                      ? "bg-white"
+                                      : "bg-slate-50") +
+                                    " hover:bg-blue-50 transition-colors border-b border-slate-200 last:border-b-0"
+                                  }
+                                >
+                                  <td className="py-2 px-3 whitespace-nowrap">
+                                    {u.name}
                                   </td>
-                                  <td className="py-1 px-2">
+                                  <td className="py-2 px-3 whitespace-nowrap">
+                                    {u.email}
+                                  </td>
+                                  <td className="py-2 px-3 whitespace-nowrap">
+                                    {u.verified ? "Yes" : "No"}
+                                  </td>
+                                  <td className="py-2 px-3 whitespace-nowrap">
                                     {u.createdAt
                                       ? new Date(
                                           u.createdAt
                                         ).toLocaleDateString()
                                       : "-"}
                                   </td>
-                                  <td className="py-1 px-2">
+                                  <td className="py-2 px-3 whitespace-nowrap">
                                     <select
-                                      className="border rounded px-2 py-1 text-xs"
                                       value={u.role}
-                                      onChange={async (e) => {
-                                        const newRole = e.target.value;
-                                        if (newRole !== u.role) {
-                                          await handleRoleChange(
-                                            u.email,
-                                            newRole
-                                          );
-                                        }
-                                      }}
+                                      onChange={(e) =>
+                                        handleRoleChange(
+                                          u.email,
+                                          e.target.value
+                                        )
+                                      }
+                                      className="border rounded px-2 py-1 text-xs"
                                     >
+                                      <option value="admin">Admin</option>
                                       <option value="organizer">
                                         Organizer
                                       </option>
-                                      <option value="admin">Admin</option>
-                                    </select>
-                                  </td>
-                                </tr>
-                              ))}
-                            {role === "user" &&
-                              users[role]?.length > 0 &&
-                              users[role].map((u) => (
-                                <tr key={u._id || u.email}>
-                                  <td className="py-1 px-2">{u.name}</td>
-                                  <td className="py-1 px-2">{u.email}</td>
-                                  <td className="py-1 px-2">
-                                    {u.isEmailVerified ? "Yes" : "No"}
-                                  </td>
-                                  <td className="py-1 px-2">
-                                    {u.createdAt
-                                      ? new Date(
-                                          u.createdAt
-                                        ).toLocaleDateString()
-                                      : "-"}
-                                  </td>
-                                  <td className="py-1 px-2">
-                                    <select
-                                      className="border rounded px-2 py-1 text-xs"
-                                      value={u.role}
-                                      onChange={async (e) => {
-                                        const newRole = e.target.value;
-                                        if (newRole !== u.role) {
-                                          await handleRoleChange(
-                                            u.email,
-                                            newRole
-                                          );
-                                        }
-                                      }}
-                                    >
                                       <option value="user">User</option>
-                                      <option value="organizer">
-                                        Organizer
-                                      </option>
-                                      <option value="admin">Admin</option>
                                     </select>
                                   </td>
                                 </tr>
@@ -586,5 +593,17 @@ const AdminDashboard = () => {
     </div>
   );
 };
+
+// Helper to format time to 12-hour with AM/PM
+function formatTimeTo12Hour(time24) {
+  if (!time24) return "";
+  const [hourStr, minuteStr] = time24.split(":");
+  let hour = parseInt(hourStr, 10);
+  const minute = minuteStr;
+  const ampm = hour >= 12 ? "PM" : "AM";
+  hour = hour % 12;
+  if (hour === 0) hour = 12;
+  return `${hour}:${minute} ${ampm}`;
+}
 
 export default AdminDashboard;

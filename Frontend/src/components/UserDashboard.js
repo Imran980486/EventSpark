@@ -1,11 +1,26 @@
 import React, { useState, useEffect } from "react";
 import { fetchEvents } from "../api/events";
 
+// Helper to format time to 12-hour with AM/PM
+function formatTimeTo12Hour(time24) {
+  if (!time24) return "";
+  const [hourStr, minuteStr] = time24.split(":");
+  let hour = parseInt(hourStr, 10);
+  const minute = minuteStr;
+  const ampm = hour >= 12 ? "PM" : "AM";
+  hour = hour % 12;
+  if (hour === 0) hour = 12;
+  return `${hour}:${minute} ${ampm}`;
+}
+
 const UserDashboard = () => {
   const [activeTab, setActiveTab] = useState("browse");
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [search, setSearch] = useState("");
+  // Track expanded state for each event by ID
+  const [expandedEvents, setExpandedEvents] = useState({});
 
   useEffect(() => {
     const loadEvents = async () => {
@@ -51,6 +66,7 @@ const UserDashboard = () => {
     "Arts",
     "Sports",
   ];
+  const [selectedCategory, setSelectedCategory] = useState("All");
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -66,7 +82,7 @@ const UserDashboard = () => {
   };
 
   return (
-    <div className="space-y-6 px-4 w-full ml-4" style={{ maxWidth: 1200 }}>
+    <div className="space-y-6 px-2 w-full" style={{ maxWidth: 1200 }}>
       {/* Page Header */}
       <div className="mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-1 sm:mb-2">
@@ -106,16 +122,33 @@ const UserDashboard = () => {
       {/* Browse Events Tab */}
       {activeTab === "browse" && (
         <div className="space-y-6">
-          {/* Categories Filter */}
-          <div className="flex flex-wrap gap-2 overflow-x-auto pb-2">
-            {categories.map((category) => (
-              <button
-                key={category}
-                className="px-3 sm:px-4 py-2 rounded-full bg-slate-100 text-slate-700 hover:bg-blue-100 hover:text-blue-700 transition-colors text-xs sm:text-sm font-medium whitespace-nowrap"
-              >
-                {category}
-              </button>
-            ))}
+          {/* Categories Filter & Search Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2">
+            <div className="flex flex-wrap gap-2 overflow-x-auto">
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => setSelectedCategory(category)}
+                  className={`px-3 sm:px-4 py-2 rounded-full transition-colors text-xs sm:text-sm font-medium whitespace-nowrap
+                  ${
+                    selectedCategory === category
+                      ? "bg-blue-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-blue-100 hover:text-blue-700"
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end w-full sm:w-auto">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search events..."
+                className="w-full sm:w-72 px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
+              />
+            </div>
           </div>
 
           {/* Events Grid */}
@@ -129,51 +162,113 @@ const UserDashboard = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {events.map((event) => (
-                <div
-                  key={event._id}
-                  className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0"
-                >
-                  <div className="h-40 sm:h-48 bg-slate-200 relative">
-                    <img
-                      src={event.imageUrl}
-                      alt={event.name}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2 right-2 sm:top-3 sm:right-3">
-                      <span className="bg-blue-600 text-white px-2 py-1 rounded-full text-xs font-medium">
-                        {event.category}
-                      </span>
+              {(() => {
+                const filtered = events.filter(
+                  (ev) =>
+                    (selectedCategory === "All" ||
+                      ev.category === selectedCategory) &&
+                    (ev.name?.toLowerCase().includes(search.toLowerCase()) ||
+                      ev.description
+                        ?.toLowerCase()
+                        .includes(search.toLowerCase()) ||
+                      ev.venue?.toLowerCase().includes(search.toLowerCase()))
+                );
+                if (filtered.length === 0) {
+                  return (
+                    <div className="col-span-full text-center py-12">
+                      <h3 className="text-lg font-medium text-slate-800 mb-1">
+                        No events found
+                      </h3>
+                      <p className="text-slate-600 text-sm">
+                        Try a different category or search term.
+                      </p>
                     </div>
-                  </div>
-                  <div className="p-4 sm:p-6">
-                    <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
-                      {event.name}
-                    </h3>
-                    <p className="text-slate-600 text-xs sm:text-sm mb-2 sm:mb-4 line-clamp-2">
-                      {event.description}
-                    </p>
-                    <div className="space-y-1 sm:space-y-2 mb-2 sm:mb-4">
-                      <div className="flex items-center text-xs sm:text-sm text-slate-600">
-                        <span className="mr-2">📅</span>
-                        {event.date} at {event.time}
+                  );
+                }
+                return filtered.map((event) => {
+                  const isLong =
+                    event.description && event.description.length > 120;
+                  const expanded = expandedEvents[event._id] || false;
+                  return (
+                    <div
+                      key={event._id}
+                      className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0"
+                    >
+                      <div className="h-40 sm:h-48 bg-slate-200 relative flex flex-col justify-end">
+                        <img
+                          src={event.imageUrl}
+                          alt={event.name}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="w-full flex justify-end pb-2 pr-2 absolute bottom-0 right-0">
+                          <span className="bg-blue-600 text-white px-2 py-1 rounded-full text-xs font-medium mb-1">
+                            {event.category}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center text-xs sm:text-sm text-slate-600">
-                        <span className="mr-2">📍</span>
-                        {event.venue}
+                      <div className="p-4 sm:p-6">
+                        <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
+                          {event.name}
+                        </h3>
+                        {/* Fixed height for description + Read More for perfect alignment */}
+                        <div
+                          style={{
+                            minHeight: 64,
+                            maxHeight: 64,
+                            overflow: "hidden",
+                            marginBottom: 24,
+                          }}
+                        >
+                          <p
+                            className={`text-slate-600 text-xs sm:text-sm ${
+                              !expanded && isLong ? "line-clamp-2" : ""
+                            }`}
+                          >
+                            {event.description}
+                          </p>
+                          {isLong ? (
+                            <button
+                              className="text-blue-600 text-xs font-medium focus:outline-none mt-1"
+                              onClick={() =>
+                                setExpandedEvents((prev) => ({
+                                  ...prev,
+                                  [event._id]: !prev[event._id],
+                                }))
+                              }
+                            >
+                              {expanded ? "Show Less" : "Read More"}
+                            </button>
+                          ) : (
+                            <div
+                              style={{ height: 24 }}
+                              aria-hidden="true"
+                            ></div>
+                          )}
+                        </div>
+                        {/* Date and Venue always perfectly aligned and further down */}
+                        <div className="space-y-1 sm:space-y-2 mb-2 sm:mb-4 pt-2">
+                          <div className="flex items-center text-xs sm:text-sm text-slate-600">
+                            <span className="mr-2">📅</span>
+                            {event.date} at {formatTimeTo12Hour(event.time)}
+                          </div>
+                          <div className="flex items-center text-xs sm:text-sm text-slate-600">
+                            <span className="mr-2">📍</span>
+                            {event.venue}
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-lg sm:text-xl font-bold text-slate-800">
+                            {event.price || ""}
+                          </span>
+                          <button className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium">
+                            Book Now
+                          </button>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-lg sm:text-xl font-bold text-slate-800">
-                        {event.price || ""}
-                      </span>
-                      <button className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium">
-                        Book Now
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                  );
+                });
+              })()}
             </div>
           )}
         </div>
@@ -184,7 +279,6 @@ const UserDashboard = () => {
         <div className="space-y-6">
           {tickets.length === 0 ? (
             <div className="text-center py-8 sm:py-12">
-              <div className="text-4xl sm:text-6xl mb-2 sm:mb-4">🎫</div>
               <h3 className="text-base sm:text-lg font-medium text-slate-800 mb-1 sm:mb-2">
                 No tickets yet
               </h3>

@@ -50,8 +50,12 @@ const LandingPage = ({
 
             <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-4 w-full sm:w-auto">
               <div className="text-center sm:text-right">
-                <p className="text-xs sm:text-sm text-slate-600">Welcome back,</p>
-                <p className="text-sm font-medium text-slate-800">{userName}</p>
+                <p className="text-xs sm:text-sm text-slate-600">
+                  Welcome back,
+                </p>
+                <p className="text-sm font-medium text-slate-800 text-right w-full">
+                  {userName}
+                </p>
               </div>
               <div className="flex items-center space-x-2 px-3 py-1 bg-slate-100 rounded-full">
                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>

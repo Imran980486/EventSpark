@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
 const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
@@ -28,6 +28,7 @@ const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
 
   const fileInputRef = useRef(null);
   const [fileInputKey, setFileInputKey] = useState(Date.now());
+  const modalRef = useRef(null);
 
   const handleInputChange = (e) => {
     const { name, value, type, files } = e.target;
@@ -85,10 +86,44 @@ const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  // Trap focus inside modal when open
+  useEffect(() => {
+    if (!isOpen) return;
+    const focusableSelectors =
+      'input, select, textarea, button, [tabindex]:not([tabindex="-1"])';
+    const modal = modalRef.current;
+    if (!modal) return;
+    const focusableEls = modal.querySelectorAll(focusableSelectors);
+    if (focusableEls.length) focusableEls[0].focus();
+    const handleKeyDown = (e) => {
+      if (e.key === "Tab") {
+        const first = focusableEls[0];
+        const last = focusableEls[focusableEls.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    };
+    modal.addEventListener("keydown", handleKeyDown);
+    return () => modal.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div
+      ref={modalRef}
+      className="fixed inset-0 bg-slate-200 bg-opacity-20 flex items-center justify-center p-4 z-50"
+      tabIndex={-1}
+    >
       <div className="bg-white rounded-xl shadow-none max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="px-6 py-4">
@@ -176,13 +211,13 @@ const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
                   key={fileInputKey}
                   type="file"
                   name="image"
-                  accept="image/*"
+                  accept="image/png, image/jpeg, image/jpg"
                   onChange={handleInputChange}
                   className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 border-slate-300"
                   ref={fileInputRef}
                 />
                 <p className="text-xs text-red-500 mt-1">
-                  Allowed file types: JPG, PNG, GIF. Max size: 5MB.
+                  Allowed: png, jpeg, jpg (max 2MB)
                 </p>
               </>
             )}
@@ -195,7 +230,7 @@ const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
                 />
                 <button
                   type="button"
-                  className="absolute top-1 left-1 bg-white bg-opacity-80 rounded-full p-1 shadow hover:bg-red-100 text-slate-500 hover:text-red-600"
+                  className="absolute top-2 left-0 bg-white bg-opacity-80 rounded-full p-1 shadow hover:bg-red-100 text-slate-500 hover:text-red-600"
                   style={{ lineHeight: 0 }}
                   onClick={handleRemoveImage}
                   aria-label="Remove image"
@@ -217,9 +252,6 @@ const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
                 </button>
               </div>
             )}
-            <p className="text-xs text-red-500 mt-1">
-              Allowed: png, jpeg, jpg (max 2MB)
-            </p>
           </div>
 
           <div>
