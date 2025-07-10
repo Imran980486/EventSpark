@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import AddEventModal from "./AddEventModal";
 import EditEventModal from "./EditEventModal";
 import DeleteEventModal from "./DeleteEventModal";
@@ -11,13 +11,25 @@ import {
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-const OrganizerPanel = () => {
+const OrganizerPanel = ({ user }) => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!user?._id) return;
+    setLoading(true);
+    fetch(`${process.env.REACT_APP_API_URL}/api/events/organizer/${user._id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) setEvents(data.events);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [user]);
   const [error, setError] = useState(null);
 
   // Fetch events from backend
@@ -96,14 +108,16 @@ const OrganizerPanel = () => {
   );
 
   const stats = [
-    { title: "Total Events", value: events.length, icon: "📅" },
+    { title: "Total Events", value: events.length },
     {
       title: "Active Events",
       value: events.filter((e) => e.status === "active").length,
-      icon: "✅",
     },
-    { title: "Total Revenue", value: "$11,250", icon: "💰" },
-    { title: "Total Attendees", value: "225", icon: "👥" },
+    { title: "Total Revenue", value: "$0" },
+    {
+      title: "Total Attendees",
+      value: events.reduce((sum, e) => sum + (e.attendees || 0), 0),
+    },
   ];
 
   const handleEditEvent = (event) => {
@@ -148,6 +162,11 @@ const OrganizerPanel = () => {
           <span>+</span>
           <span>Add Event</span>
         </button>
+        <AddEventModal
+          isOpen={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          onSubmit={handleAddEvent}
+        />
       </div>
 
       {/* Stats Grid */}

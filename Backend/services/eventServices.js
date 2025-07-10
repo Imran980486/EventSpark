@@ -66,7 +66,7 @@ exports.getEvents = async (req, res, next) => {
     // Admin sees all events
 
     const events = await Event.find(q)
-      .populate("createdBy", "name _id")
+      .populate("createdBy", "name email _id")
       .sort({ date: 1, time: 1 });
 
     res.json({ success: true, data: { events } });
@@ -80,7 +80,7 @@ exports.getEventById = async (req, res, next) => {
   try {
     const event = await Event.findById(req.params.id).populate(
       "createdBy",
-      "name _id"
+      "name email _id"
     );
 
     if (!event)

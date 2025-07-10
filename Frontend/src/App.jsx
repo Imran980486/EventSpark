@@ -67,6 +67,7 @@ function App() {
                 <LandingPage
                   userRole={user.role}
                   userName={user.name}
+                  user={user}
                   onLogout={handleLogout}
                 />
               ) : (
@@ -85,6 +86,7 @@ function App() {
                 <LandingPage
                   userRole={user.role}
                   userName={user.name}
+                  user={user}
                   onLogout={handleLogout}
                 />
               ) : (
