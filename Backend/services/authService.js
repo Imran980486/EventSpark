@@ -209,9 +209,15 @@ const verifyOTP = async (email, otp) => {
       throw new Error("Invalid OTP");
     }
 
+    // Set email as verified and clear OTP fields
+    user.isEmailVerified = true;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
     return {
       success: true,
-      message: "OTP is valid",
+      message: "OTP is valid. Email verified successfully.",
     };
   } catch (error) {
     throw error;
