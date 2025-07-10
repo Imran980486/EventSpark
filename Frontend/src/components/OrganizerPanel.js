@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import AddEventModal from "./AddEventModal";
 import EditEventModal from "./EditEventModal";
 import DeleteEventModal from "./DeleteEventModal";
@@ -11,11 +11,25 @@ import {
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-const OrganizerPanel = () => {
+const OrganizerPanel = ({ user }) => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!user?._id) return;
+    setLoading(true);
+    fetch(`${process.env.REACT_APP_API_URL}/api/events/organizer/${user._id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) setEvents(data.events);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [user]);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -96,14 +110,16 @@ const OrganizerPanel = () => {
   );
 
   const stats = [
-    { title: "Total Events", value: events.length, icon: "📅" },
+    { title: "Total Events", value: events.length },
     {
       title: "Active Events",
       value: events.filter((e) => e.status === "active").length,
-      icon: "✅",
     },
-    { title: "Total Revenue", value: "$11,250", icon: "💰" },
-    { title: "Total Attendees", value: "225", icon: "👥" },
+    { title: "Total Revenue", value: "$0" },
+    {
+      title: "Total Attendees",
+      value: events.reduce((sum, e) => sum + (e.attendees || 0), 0),
+    },
   ];
 
   const handleEditEvent = (event) => {
@@ -114,6 +130,25 @@ const OrganizerPanel = () => {
   const handleDeleteEvent = (event) => {
     setSelectedEvent(event);
     setShowDeleteModal(true);
+  };
+
+  // Add event handler
+  const handleAddEvent = async (formData) => {
+    // formData comes from AddEventModal
+    const payload = { ...formData, createdBy: user._id };
+    // You may need to handle file upload separately if image is a file
+    try {
+      const res = await fetch(`${process.env.REACT_APP_API_URL}/api/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEvents((evts) => [...evts, data.event]);
+        setShowAddModal(false);
+      }
+    } catch {}
   };
 
   const getStatusColor = (status) => {
@@ -148,6 +183,11 @@ const OrganizerPanel = () => {
           <span>+</span>
           <span>Add Event</span>
         </button>
+        <AddEventModal
+          isOpen={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          onSubmit={handleAddEvent}
+        />
       </div>
 
       {/* Stats Grid */}

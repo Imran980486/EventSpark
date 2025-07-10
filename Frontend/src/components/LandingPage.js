@@ -4,7 +4,12 @@ import OrganizerPanel from "./OrganizerPanel";
 import UserDashboard from "./UserDashboard";
 import Logo from "./Logo";
 
-const LandingPage = ({ userRole = "user", userName = "User", onLogout }) => {
+const LandingPage = ({
+  userRole = "user",
+  userName = "User",
+  user,
+  onLogout,
+}) => {
   const [isLoading, setIsLoading] = useState(false);
 
   const renderRoleBasedView = () => {
@@ -12,7 +17,7 @@ const LandingPage = ({ userRole = "user", userName = "User", onLogout }) => {
       case "admin":
         return <AdminDashboard />;
       case "organizer":
-        return <OrganizerPanel />;
+        return <OrganizerPanel user={user} />;
       case "user":
         return <UserDashboard />;
       default:

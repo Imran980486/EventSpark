@@ -89,9 +89,9 @@ const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-none max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200">
+        <div className="px-6 py-4">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold text-slate-800">
               Add New Event
@@ -217,6 +217,9 @@ const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
                 </button>
               </div>
             )}
+            <p className="text-xs text-red-500 mt-1">
+              Allowed: png, jpeg, jpg (max 2MB)
+            </p>
           </div>
 
           <div>
