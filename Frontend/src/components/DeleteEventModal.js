@@ -86,10 +86,7 @@ const DeleteEventModal = ({ isOpen, onClose, event, onConfirm }) => {
               Cancel
             </button>
             <button
-              onClick={() => {
-                onConfirm();
-                onClose();
-              }}
+              onClick={onConfirm}
               className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
             >
               Delete Event

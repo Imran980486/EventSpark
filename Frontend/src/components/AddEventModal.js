@@ -171,15 +171,20 @@ const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
               Event Image
             </label>
             {!formData.image && (
-              <input
-                key={fileInputKey}
-                type="file"
-                name="image"
-                accept="image/*"
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 border-slate-300"
-                ref={fileInputRef}
-              />
+              <>
+                <input
+                  key={fileInputKey}
+                  type="file"
+                  name="image"
+                  accept="image/*"
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 border-slate-300"
+                  ref={fileInputRef}
+                />
+                <p className="text-xs text-red-500 mt-1">
+                  Allowed file types: JPG, PNG, GIF. Max size: 5MB.
+                </p>
+              </>
             )}
             {formData.image && (
               <div className="relative inline-block">
