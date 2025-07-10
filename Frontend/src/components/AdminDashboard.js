@@ -73,18 +73,26 @@ const AdminDashboard = () => {
         totalUsers = data.users.user?.length || 0;
         totalOrganizers = data.users.organizer?.length || 0;
       }
-      // Fetch events for totalEvents
+      // Fetch events for totalEvents and revenue
       let totalEvents = 0;
+      let totalRevenue = 0;
       try {
         const resEv = await fetch(`${API_URL}/api/events`);
         const dataEv = await resEv.json();
-        if (dataEv.success) totalEvents = dataEv.events.length;
+        if (dataEv.success) {
+          const eventsData = dataEv.events || dataEv.data?.events || [];
+          totalEvents = eventsData.length;
+          totalRevenue = eventsData.reduce(
+            (sum, event) => sum + (event.revenue || 0),
+            0
+          );
+        }
       } catch {}
       setKpi({
         totalUsers,
         totalOrganizers,
         totalEvents,
-        totalRevenue: 0, // No revenue data yet
+        totalRevenue: totalRevenue.toLocaleString(),
       });
     } catch {}
   };
@@ -274,6 +282,13 @@ const AdminDashboard = () => {
                   </th>
                   <th className="text-left py-2 px-3 font-semibold">Date</th>
                   <th className="text-left py-2 px-3 font-semibold">
+                    Ticket Price
+                  </th>
+                  <th className="text-left py-2 px-3 font-semibold">
+                    Sold/Available
+                  </th>
+                  <th className="text-left py-2 px-3 font-semibold">Revenue</th>
+                  <th className="text-left py-2 px-3 font-semibold">
                     Organizer Name
                   </th>
                   <th className="text-left py-2 px-3 font-semibold">
@@ -284,7 +299,7 @@ const AdminDashboard = () => {
               <tbody>
                 {events.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="text-slate-400 py-4 text-center">
+                    <td colSpan={7} className="text-slate-400 py-4 text-center">
                       No events found
                     </td>
                   </tr>
@@ -301,6 +316,22 @@ const AdminDashboard = () => {
                       <td className="py-2 px-3 whitespace-nowrap">
                         {ev.date ? new Date(ev.date).toLocaleDateString() : "-"}
                         {ev.time ? ` ${formatTimeTo12Hour(ev.time)}` : ""}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        <div className="font-medium">
+                          ${ev.ticketPrice || 0}
+                        </div>
+                        {ev.dynamicPricing?.enabled && (
+                          <div className="text-xs text-slate-500">
+                            Dynamic pricing
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        {ev.soldTickets || 0}/{ev.totalSeats || 0}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap font-medium">
+                        ${(ev.revenue || 0).toLocaleString()}
                       </td>
                       <td className="py-2 px-3 whitespace-nowrap">
                         {ev.organizer?.name || ev.createdBy?.name || "-"}
