@@ -2,51 +2,92 @@ import React, { useState } from "react";
 import AddEventModal from "./AddEventModal";
 import EditEventModal from "./EditEventModal";
 import DeleteEventModal from "./DeleteEventModal";
+import {
+  fetchEvents,
+  createEvent,
+  updateEvent,
+  deleteEvent,
+} from "../api/events";
 
 const OrganizerPanel = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const events = [
-    {
-      id: 1,
-      name: "Tech Conference 2024",
-      date: "2024-03-15",
-      time: "09:00 AM",
-      venue: "Convention Center",
-      category: "Technology",
-      status: "active",
-      attendees: 150,
-      capacity: 200,
-      revenue: "$7,500",
-    },
-    {
-      id: 2,
-      name: "Music Festival",
-      date: "2024-04-20",
-      time: "06:00 PM",
-      venue: "Central Park",
-      category: "Entertainment",
-      status: "draft",
-      attendees: 0,
-      capacity: 500,
-      revenue: "$0",
-    },
-    {
-      id: 3,
-      name: "Business Networking",
-      date: "2024-03-25",
-      time: "07:00 PM",
-      venue: "Grand Hotel",
-      category: "Business",
-      status: "active",
-      attendees: 75,
-      capacity: 100,
-      revenue: "$3,750",
-    },
-  ];
+  // Fetch events from backend
+  const loadEvents = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchEvents();
+      setEvents(data);
+    } catch (err) {
+      setError("Failed to load events");
+    }
+    setLoading(false);
+  };
+
+  React.useEffect(() => {
+    loadEvents();
+  }, []);
+
+  // Add event handler
+  const handleAddEvent = async (formData) => {
+    try {
+      await createEvent(formData);
+      setShowAddModal(false);
+      loadEvents();
+    } catch (err) {
+      alert("Failed to create event");
+    }
+  };
+
+  // Edit event handler
+  const handleEditEventSubmit = async (formData) => {
+    try {
+      await updateEvent(selectedEvent._id, formData);
+      setShowEditModal(false);
+      setSelectedEvent(null);
+      loadEvents();
+    } catch (err) {
+      alert("Failed to update event");
+    }
+  };
+
+  // Delete event handler
+  const handleDeleteEventConfirm = async () => {
+    try {
+      await deleteEvent(selectedEvent._id);
+      setShowDeleteModal(false);
+      setSelectedEvent(null);
+      loadEvents();
+    } catch (err) {
+      alert("Failed to delete event");
+    }
+  };
+
+  // Calculate KPIs
+  const now = new Date();
+  const totalEvents = events.length;
+  const activeEvents = events.filter((e) => {
+    if (!e.date) return false;
+    const eventDate = new Date(e.date);
+    return eventDate > now;
+  }).length;
+  const totalRevenue = events.reduce(
+    (sum, e) => sum + (typeof e.revenue === "number" ? e.revenue : 0),
+    0
+  );
+  const totalAttendees = events.reduce(
+    (sum, e) =>
+      sum +
+      (Array.isArray(e.attendees) ? e.attendees.length : e.attendees ?? 0),
+    0
+  );
 
   const stats = [
     { title: "Total Events", value: events.length, icon: "📅" },
@@ -90,7 +131,9 @@ const OrganizerPanel = () => {
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-1 sm:mb-2">
             Event Management
           </h1>
-          <p className="text-slate-600 text-sm sm:text-base">Create and manage your events</p>
+          <p className="text-slate-600 text-sm sm:text-base">
+            Create and manage your events
+          </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
@@ -103,30 +146,46 @@ const OrganizerPanel = () => {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        {stats.map((stat, index) => (
-          <div
-            key={index}
-            className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
-                  {stat.title}
-                </p>
-                <p className="text-xl sm:text-2xl font-bold text-slate-800">
-                  {stat.value}
-                </p>
-              </div>
-              <div className="text-2xl sm:text-3xl">{stat.icon}</div>
-            </div>
-          </div>
-        ))}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
+          <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
+            Total Events
+          </p>
+          <p className="text-xl sm:text-2xl font-bold text-slate-800">
+            {loading ? "..." : totalEvents}
+          </p>
+        </div>
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
+          <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
+            Active Events
+          </p>
+          <p className="text-xl sm:text-2xl font-bold text-slate-800">
+            {loading ? "..." : activeEvents}
+          </p>
+        </div>
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
+          <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
+            Total Revenue
+          </p>
+          <p className="text-xl sm:text-2xl font-bold text-slate-800">
+            {loading ? "..." : `$${totalRevenue.toLocaleString()}`}
+          </p>
+        </div>
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
+          <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
+            Total Attendees
+          </p>
+          <p className="text-xl sm:text-2xl font-bold text-slate-800">
+            {loading ? "..." : totalAttendees}
+          </p>
+        </div>
       </div>
 
       {/* Events Table */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
         <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200">
-          <h2 className="text-lg sm:text-xl font-semibold text-slate-800">Your Events</h2>
+          <h2 className="text-lg sm:text-xl font-semibold text-slate-800">
+            Your Events
+          </h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-xs sm:text-sm">
@@ -166,9 +225,7 @@ const OrganizerPanel = () => {
                       <div className="font-medium text-slate-800">
                         {event.name}
                       </div>
-                      <div className="text-slate-500">
-                        {event.category}
-                      </div>
+                      <div className="text-slate-500">{event.category}</div>
                     </div>
                   </td>
                   <td className="px-4 sm:px-6 py-3 whitespace-nowrap">
@@ -188,7 +245,10 @@ const OrganizerPanel = () => {
                     </span>
                   </td>
                   <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-slate-800">
-                    {event.attendees}/{event.capacity}
+                    {Array.isArray(event.attendees)
+                      ? event.attendees.length
+                      : event.attendees ?? 0}
+                    {event.capacity ? `/${event.capacity}` : ""}
                   </td>
                   <td className="px-4 sm:px-6 py-3 whitespace-nowrap font-medium text-slate-800">
                     {event.revenue}
@@ -221,10 +281,7 @@ const OrganizerPanel = () => {
         <AddEventModal
           isOpen={showAddModal}
           onClose={() => setShowAddModal(false)}
-          onSubmit={(eventData) => {
-            console.log("Add event:", eventData);
-            setShowAddModal(false);
-          }}
+          onSubmit={handleAddEvent}
         />
       )}
 
@@ -233,10 +290,7 @@ const OrganizerPanel = () => {
           isOpen={showEditModal}
           onClose={() => setShowEditModal(false)}
           event={selectedEvent}
-          onSubmit={(eventData) => {
-            console.log("Update event:", eventData);
-            setShowEditModal(false);
-          }}
+          onSubmit={handleEditEventSubmit}
         />
       )}
 
@@ -245,10 +299,7 @@ const OrganizerPanel = () => {
           isOpen={showDeleteModal}
           onClose={() => setShowDeleteModal(false)}
           event={selectedEvent}
-          onConfirm={() => {
-            console.log("Delete event:", selectedEvent.id);
-            setShowDeleteModal(false);
-          }}
+          onConfirm={handleDeleteEventConfirm}
         />
       )}
     </div>

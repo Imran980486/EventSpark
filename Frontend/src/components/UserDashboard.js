@@ -1,62 +1,26 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { fetchEvents } from "../api/events";
 
 const UserDashboard = () => {
   const [activeTab, setActiveTab] = useState("browse");
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const events = [
-    {
-      id: 1,
-      name: "Tech Conference 2024",
-      date: "2024-03-15",
-      time: "09:00 AM",
-      venue: "Convention Center",
-      category: "Technology",
-      price: "$50",
-      image:
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&h=200&fit=crop",
-      description:
-        "Join us for the biggest tech conference of the year featuring industry leaders and cutting-edge innovations.",
-    },
-    {
-      id: 2,
-      name: "Music Festival",
-      date: "2024-04-20",
-      time: "06:00 PM",
-      venue: "Central Park",
-      category: "Entertainment",
-      price: "$75",
-      image:
-        "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=400&h=200&fit=crop",
-      description:
-        "A spectacular evening of live music featuring top artists from around the world.",
-    },
-    {
-      id: 3,
-      name: "Business Networking",
-      date: "2024-03-25",
-      time: "07:00 PM",
-      venue: "Grand Hotel",
-      category: "Business",
-      price: "$30",
-      image:
-        "https://images.unsplash.com/photo-1515187029135-18ee286d815b?w=400&h=200&fit=crop",
-      description:
-        "Connect with industry professionals and expand your business network.",
-    },
-    {
-      id: 4,
-      name: "Art Exhibition",
-      date: "2024-04-10",
-      time: "10:00 AM",
-      venue: "Modern Art Gallery",
-      category: "Arts",
-      price: "$25",
-      image:
-        "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=400&h=200&fit=crop",
-      description:
-        "Explore contemporary art from emerging and established artists.",
-    },
-  ];
+  useEffect(() => {
+    const loadEvents = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await fetchEvents();
+        setEvents(data);
+      } catch (err) {
+        setError("Failed to load events");
+      }
+      setLoading(false);
+    };
+    loadEvents();
+  }, []);
 
   const tickets = [
     {
@@ -155,55 +119,63 @@ const UserDashboard = () => {
           </div>
 
           {/* Events Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {events.map((event) => (
-              <div
-                key={event.id}
-                className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0"
-              >
-                <div className="h-40 sm:h-48 bg-slate-200 relative">
-                  <img
-                    src={event.image}
-                    alt={event.name}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute top-2 right-2 sm:top-3 sm:right-3">
-                    <span className="bg-blue-600 text-white px-2 py-1 rounded-full text-xs font-medium">
-                      {event.category}
-                    </span>
-                  </div>
-                </div>
-                <div className="p-4 sm:p-6">
-                  <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
-                    {event.name}
-                  </h3>
-                  <p className="text-slate-600 text-xs sm:text-sm mb-2 sm:mb-4 line-clamp-2">
-                    {event.description}
-                  </p>
-
-                  <div className="space-y-1 sm:space-y-2 mb-2 sm:mb-4">
-                    <div className="flex items-center text-xs sm:text-sm text-slate-600">
-                      <span className="mr-2">📅</span>
-                      {event.date} at {event.time}
-                    </div>
-                    <div className="flex items-center text-xs sm:text-sm text-slate-600">
-                      <span className="mr-2">📍</span>
-                      {event.venue}
+          {loading ? (
+            <div className="text-center py-8 text-blue-600 font-semibold">
+              Loading events...
+            </div>
+          ) : error ? (
+            <div className="text-center py-8 text-red-600 font-semibold">
+              {error}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              {events.map((event) => (
+                <div
+                  key={event._id}
+                  className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0"
+                >
+                  <div className="h-40 sm:h-48 bg-slate-200 relative">
+                    <img
+                      src={event.imageUrl}
+                      alt={event.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-2 right-2 sm:top-3 sm:right-3">
+                      <span className="bg-blue-600 text-white px-2 py-1 rounded-full text-xs font-medium">
+                        {event.category}
+                      </span>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg sm:text-xl font-bold text-slate-800">
-                      {event.price}
-                    </span>
-                    <button className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium">
-                      Book Now
-                    </button>
+                  <div className="p-4 sm:p-6">
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
+                      {event.name}
+                    </h3>
+                    <p className="text-slate-600 text-xs sm:text-sm mb-2 sm:mb-4 line-clamp-2">
+                      {event.description}
+                    </p>
+                    <div className="space-y-1 sm:space-y-2 mb-2 sm:mb-4">
+                      <div className="flex items-center text-xs sm:text-sm text-slate-600">
+                        <span className="mr-2">📅</span>
+                        {event.date} at {event.time}
+                      </div>
+                      <div className="flex items-center text-xs sm:text-sm text-slate-600">
+                        <span className="mr-2">📍</span>
+                        {event.venue}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg sm:text-xl font-bold text-slate-800">
+                        {event.price || ""}
+                      </span>
+                      <button className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium">
+                        Book Now
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -232,7 +204,9 @@ const UserDashboard = () => {
                       <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1">
                         {ticket.eventName}
                       </h3>
-                      <p className="text-xs sm:text-sm text-slate-600">{ticket.date}</p>
+                      <p className="text-xs sm:text-sm text-slate-600">
+                        {ticket.date}
+                      </p>
                     </div>
                     <span
                       className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
