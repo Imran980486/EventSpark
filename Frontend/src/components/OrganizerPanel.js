@@ -8,6 +8,8 @@ import {
   updateEvent,
   deleteEvent,
 } from "../api/events";
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const OrganizerPanel = () => {
   const [showAddModal, setShowAddModal] = useState(false);
@@ -41,8 +43,9 @@ const OrganizerPanel = () => {
       await createEvent(formData);
       setShowAddModal(false);
       loadEvents();
+      toast.success("Event created successfully!");
     } catch (err) {
-      alert("Failed to create event");
+      toast.error("Failed to create event");
     }
   };
 
@@ -53,8 +56,9 @@ const OrganizerPanel = () => {
       setShowEditModal(false);
       setSelectedEvent(null);
       loadEvents();
+      toast.success("Event updated successfully!");
     } catch (err) {
-      alert("Failed to update event");
+      toast.error("Failed to update event");
     }
   };
 
@@ -65,8 +69,9 @@ const OrganizerPanel = () => {
       setShowDeleteModal(false);
       setSelectedEvent(null);
       loadEvents();
+      toast.success("Event deleted successfully!");
     } catch (err) {
-      alert("Failed to delete event");
+      toast.error("Failed to delete event");
     }
   };
 
@@ -75,8 +80,9 @@ const OrganizerPanel = () => {
   const totalEvents = events.length;
   const activeEvents = events.filter((e) => {
     if (!e.date) return false;
-    const eventDate = new Date(e.date);
-    return eventDate > now;
+    // Combine date and time for accurate comparison
+    const eventDateTime = new Date(`${e.date}T${e.time || "00:00"}`);
+    return eventDateTime > now;
   }).length;
   const totalRevenue = events.reduce(
     (sum, e) => sum + (typeof e.revenue === "number" ? e.revenue : 0),
@@ -124,7 +130,7 @@ const OrganizerPanel = () => {
   };
 
   return (
-    <div className="space-y-6 px-2 sm:px-4 md:px-8 lg:px-16 xl:px-32 max-w-7xl mx-auto w-full">
+    <div className="space-y-6 px-4 w-full ml-4" style={{ maxWidth: 1200 }}>
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 sm:mb-8 gap-2 sm:gap-0">
         <div>
@@ -241,7 +247,13 @@ const OrganizerPanel = () => {
                         event.status
                       )}`}
                     >
-                      {event.status}
+                      {(() => {
+                        if (!event.date) return "-";
+                        const eventDateTime = new Date(
+                          `${event.date}T${event.time || "00:00"}`
+                        );
+                        return eventDateTime > now ? "Upcoming" : "-";
+                      })()}
                     </span>
                   </td>
                   <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-slate-800">

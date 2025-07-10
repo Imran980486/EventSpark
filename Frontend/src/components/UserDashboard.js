@@ -66,7 +66,7 @@ const UserDashboard = () => {
   };
 
   return (
-    <div className="space-y-6 px-2 sm:px-4 md:px-8 lg:px-16 xl:px-32 max-w-7xl mx-auto w-full">
+    <div className="space-y-6 px-4 w-full ml-4" style={{ maxWidth: 1200 }}>
       {/* Page Header */}
       <div className="mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-1 sm:mb-2">

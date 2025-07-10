@@ -12,9 +12,11 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import LandingPage from "./components/LandingPage";
 import axios from "axios";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 function App() {
-  const [user, setUser] = useState(null); 
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // Check for JWT and fetch user info
@@ -54,42 +56,45 @@ function App() {
   }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            user ? (
-              <LandingPage
-                userRole={user.role}
-                userName={user.name}
-                onLogout={handleLogout}
-              />
-            ) : (
-              <Login setUser={setUser} />
-            )
-          }
-        />
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login setUser={setUser} />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route
-          path="/dashboard"
-          element={
-            user ? (
-              <LandingPage
-                userRole={user.role}
-                userName={user.name}
-                onLogout={handleLogout}
-              />
-            ) : (
-              <Login setUser={setUser} />
-            )
-          }
-        />
-      </Routes>
-    </BrowserRouter>
+    <>
+      <ToastContainer position="top-right" autoClose={3000} />
+      <BrowserRouter>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              user ? (
+                <LandingPage
+                  userRole={user.role}
+                  userName={user.name}
+                  onLogout={handleLogout}
+                />
+              ) : (
+                <Login setUser={setUser} />
+              )
+            }
+          />
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login setUser={setUser} />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route
+            path="/dashboard"
+            element={
+              user ? (
+                <LandingPage
+                  userRole={user.role}
+                  userName={user.name}
+                  onLogout={handleLogout}
+                />
+              ) : (
+                <Login setUser={setUser} />
+              )
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </>
   );
 }
 
