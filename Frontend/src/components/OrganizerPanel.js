@@ -87,6 +87,33 @@ const OrganizerPanel = ({ user }) => {
     }
   };
 
+  // Sell tickets handler (for testing)
+  const handleSellTickets = async (event) => {
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_API_URL}/api/events/${event._id}/sell-tickets`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+          body: JSON.stringify({ quantity: 1 }),
+        }
+      );
+
+      const data = await response.json();
+      if (data.success) {
+        loadEvents();
+        toast.success(`Ticket sold for $${data.data.ticketPrice}!`);
+      } else {
+        toast.error(data.message || "Failed to sell ticket");
+      }
+    } catch (err) {
+      toast.error("Failed to sell ticket");
+    }
+  };
+
   // Calculate KPIs
   const now = new Date();
   const totalEvents = events.length;
@@ -113,7 +140,7 @@ const OrganizerPanel = ({ user }) => {
       title: "Active Events",
       value: events.filter((e) => e.status === "active").length,
     },
-    { title: "Total Revenue", value: "$0" },
+    { title: "Total Revenue", value: `$${totalRevenue.toLocaleString()}` },
     {
       title: "Total Attendees",
       value: events.reduce((sum, e) => sum + (e.attendees || 0), 0),
@@ -144,7 +171,7 @@ const OrganizerPanel = ({ user }) => {
   };
 
   return (
-    <div className="space-y-6 px-4 w-full ml-4" style={{ maxWidth: 1200 }}>
+    <div className="space-y-6 w-full px-0" style={{ maxWidth: "100%" }}>
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 sm:mb-8 gap-2 sm:gap-0">
         <div>
@@ -213,28 +240,31 @@ const OrganizerPanel = ({ user }) => {
           </h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] text-xs sm:text-sm">
+          <table className="w-full text-xs sm:text-sm">
             <thead className="bg-slate-50">
               <tr>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
                   Event
                 </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
                   Date & Time
                 </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
                   Venue
                 </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
                   Status
                 </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                  Attendees
+                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                  Ticket Price
                 </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                  Sold/Available
+                </th>
+                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
                   Revenue
                 </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
                   Actions
                 </th>
               </tr>
@@ -245,7 +275,7 @@ const OrganizerPanel = ({ user }) => {
                   key={event.id}
                   className="hover:bg-slate-50 transition-colors"
                 >
-                  <td className="px-4 sm:px-6 py-3 whitespace-nowrap">
+                  <td className="px-4 sm:px-6 py-3 whitespace-normal">
                     <div>
                       <div className="font-medium text-slate-800">
                         {event.name}
@@ -253,14 +283,14 @@ const OrganizerPanel = ({ user }) => {
                       <div className="text-slate-500">{event.category}</div>
                     </div>
                   </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-nowrap">
+                  <td className="px-4 sm:px-6 py-3 whitespace-normal">
                     <div className="text-slate-800">{event.date}</div>
                     <div className="text-slate-500">{event.time}</div>
                   </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-slate-800">
+                  <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
                     {event.venue}
                   </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-nowrap">
+                  <td className="px-4 sm:px-6 py-3 whitespace-normal">
                     <span
                       className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
                         event.status
@@ -275,16 +305,22 @@ const OrganizerPanel = ({ user }) => {
                       })()}
                     </span>
                   </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-nowrap text-slate-800">
-                    {Array.isArray(event.attendees)
-                      ? event.attendees.length
-                      : event.attendees ?? 0}
-                    {event.capacity ? `/${event.capacity}` : ""}
+                  <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
+                    <div className="font-medium">${event.ticketPrice || 0}</div>
+                    {event.dynamicPricing?.enabled && (
+                      <div className="text-xs text-slate-500">
+                        Dynamic pricing enabled
+                      </div>
+                    )}
                   </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-nowrap font-medium text-slate-800">
-                    {event.revenue}
+                  <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
+                    {event.soldTickets || 0}/
+                    {event.totalSeats || event.capacity || 0}
                   </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-nowrap font-medium">
+                  <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium text-slate-800">
+                    ${(event.revenue || 0).toLocaleString()}
+                  </td>
+                  <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium">
                     <div className="flex space-x-2">
                       <button
                         onClick={() => handleEditEvent(event)}

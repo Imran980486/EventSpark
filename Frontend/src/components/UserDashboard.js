@@ -257,8 +257,10 @@ const UserDashboard = () => {
                           </div>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-lg sm:text-xl font-bold text-slate-800">
-                            {event.price || ""}
+                          <span className="text-base sm:text-lg text-slate-800">
+                            {typeof event.ticketPrice === "number"
+                              ? `$${event.ticketPrice}`
+                              : ""}
                           </span>
                           <button className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium">
                             Book Now
