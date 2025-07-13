@@ -378,9 +378,11 @@ const AdminDashboard = () => {
       {/* Manage Users Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-200 bg-opacity-20">
-          <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-4xl">
-            {/* Make modal body scrollable if content is tall */}
-            <div style={{ maxHeight: "70vh", overflowY: "auto" }}>
+          <div
+            className="bg-white rounded-xl shadow-lg w-full max-w-6xl"
+            style={{ maxHeight: "70vh", overflowY: "auto" }}
+          >
+            <div className="p-8">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-semibold text-slate-800">
                   Manage Users
