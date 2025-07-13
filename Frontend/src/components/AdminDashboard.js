@@ -196,11 +196,11 @@ const AdminDashboard = () => {
   return (
     <div
       className="space-y-6 w-full mx-auto"
-      style={{
-        maxWidth: "1440px",
-        paddingLeft: "2.5rem",
-        paddingRight: "2.5rem",
-      }}
+      // style={{
+      //   maxWidth: "1440px",
+      //   paddingLeft: "2.5rem",
+      //   paddingRight: "2.5rem",
+      // }}
     >
       {/* Page Header */}
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
@@ -267,20 +267,21 @@ const AdminDashboard = () => {
       </div>
 
       {/* Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* All Events List */}
-        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <div className="lg:col-span-3 bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <h2 className="text-xl font-semibold text-slate-800 mb-4">
             All Events
           </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
+          <div className="w-full overflow-x-auto">
+            <table className="w-full table-auto text-sm border border-slate-200 rounded-lg overflow-hidden min-w-max">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="text-left py-2 px-3 font-semibold">
                     Event Name
                   </th>
                   <th className="text-left py-2 px-3 font-semibold">Date</th>
+                  <th className="text-left py-2 px-3 font-semibold">Time</th>
                   <th className="text-left py-2 px-3 font-semibold">
                     Ticket Price
                   </th>
@@ -299,7 +300,7 @@ const AdminDashboard = () => {
               <tbody>
                 {events.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-slate-400 py-4 text-center">
+                    <td colSpan={8} className="text-slate-400 py-4 text-center">
                       No events found
                     </td>
                   </tr>
@@ -315,7 +316,9 @@ const AdminDashboard = () => {
                       <td className="py-2 px-3 whitespace-nowrap">{ev.name}</td>
                       <td className="py-2 px-3 whitespace-nowrap">
                         {ev.date ? new Date(ev.date).toLocaleDateString() : "-"}
-                        {ev.time ? ` ${formatTimeTo12Hour(ev.time)}` : ""}
+                      </td>
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        {ev.time ? formatTimeTo12Hour(ev.time) : "-"}
                       </td>
                       <td className="py-2 px-3 whitespace-nowrap">
                         <div className="font-medium">
@@ -348,7 +351,7 @@ const AdminDashboard = () => {
         </div>
 
         {/* Quick Actions */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 flex flex-col gap-2 sm:gap-3">
+        <div className="lg:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 flex flex-col gap-2 sm:gap-3">
           <h2 className="text-lg sm:text-xl font-semibold text-slate-800 mb-2 sm:mb-4">
             Quick Actions
           </h2>
