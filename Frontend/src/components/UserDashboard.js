@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { fetchEvents } from "../api/events";
+import { getUserBookings } from "../api/bookings";
 
 // Helper to format time to 12-hour with AM/PM
 function formatTimeTo12Hour(time24) {
@@ -16,6 +17,7 @@ function formatTimeTo12Hour(time24) {
 const UserDashboard = () => {
   const [activeTab, setActiveTab] = useState("browse");
   const [events, setEvents] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
@@ -23,40 +25,25 @@ const UserDashboard = () => {
   const [expandedEvents, setExpandedEvents] = useState({});
 
   useEffect(() => {
-    const loadEvents = async () => {
+    const loadData = async () => {
       setLoading(true);
       setError(null);
       try {
-        const data = await fetchEvents();
-        setEvents(data);
+        const [eventsData, bookingsData] = await Promise.all([
+          fetchEvents(),
+          getUserBookings(),
+        ]);
+        setEvents(eventsData);
+        setBookings(bookingsData);
       } catch (err) {
-        setError("Failed to load events");
+        setError("Failed to load data");
       }
       setLoading(false);
     };
-    loadEvents();
+    loadData();
   }, []);
 
-  const tickets = [
-    {
-      id: 1,
-      eventName: "Tech Conference 2024",
-      date: "2024-03-15",
-      ticketType: "General Admission",
-      price: "$50",
-      status: "confirmed",
-      qrCode: "ABC123",
-    },
-    {
-      id: 2,
-      eventName: "Business Networking",
-      date: "2024-03-25",
-      ticketType: "VIP Access",
-      price: "$75",
-      status: "confirmed",
-      qrCode: "XYZ789",
-    },
-  ];
+  // Use real bookings data instead of mock data
 
   const categories = [
     "All",
@@ -65,6 +52,7 @@ const UserDashboard = () => {
     "Business",
     "Arts",
     "Sports",
+    "Movies",
   ];
   const [selectedCategory, setSelectedCategory] = useState("All");
 
@@ -114,7 +102,7 @@ const UserDashboard = () => {
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
             }`}
           >
-            My Tickets ({tickets.length})
+            My Tickets ({bookings.length})
           </button>
         </nav>
       </div>
@@ -262,7 +250,12 @@ const UserDashboard = () => {
                               ? `$${event.ticketPrice}`
                               : ""}
                           </span>
-                          <button className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium">
+                          <button
+                            onClick={() =>
+                              (window.location.href = `/event/${event._id}`)
+                            }
+                            className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
+                          >
                             Book Now
                           </button>
                         </div>
@@ -279,7 +272,7 @@ const UserDashboard = () => {
       {/* My Tickets Tab */}
       {activeTab === "tickets" && (
         <div className="space-y-6">
-          {tickets.length === 0 ? (
+          {bookings.length === 0 ? (
             <div className="text-center py-8 sm:py-12">
               <h3 className="text-base sm:text-lg font-medium text-slate-800 mb-1 sm:mb-2">
                 No tickets yet
@@ -290,49 +283,54 @@ const UserDashboard = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-              {tickets.map((ticket) => (
+              {bookings.map((booking) => (
                 <div
-                  key={ticket.id}
+                  key={booking._id}
                   className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between mb-2 sm:mb-4 gap-2 sm:gap-0">
                     <div>
                       <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1">
-                        {ticket.eventName}
+                        {booking.eventId?.name || "Event"}
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-600">
-                        {ticket.date}
+                        {booking.eventId?.date}
                       </p>
                     </div>
                     <span
                       className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
-                        ticket.status
+                        booking.paymentStatus
                       )}`}
                     >
-                      {ticket.status}
+                      {booking.paymentStatus}
                     </span>
                   </div>
 
                   <div className="space-y-2 sm:space-y-3 mb-2 sm:mb-4">
                     <div className="flex justify-between text-xs sm:text-sm">
-                      <span className="text-slate-600">Ticket Type:</span>
+                      <span className="text-slate-600">Seat:</span>
                       <span className="font-medium text-slate-800">
-                        {ticket.ticketType}
+                        {booking.seatNumber}
                       </span>
                     </div>
                     <div className="flex justify-between text-xs sm:text-sm">
                       <span className="text-slate-600">Price:</span>
                       <span className="font-medium text-slate-800">
-                        {ticket.price}
+                        ${booking.ticketPrice}
                       </span>
                     </div>
                   </div>
 
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <span className="text-xs sm:text-sm text-slate-500">
-                      QR: {ticket.qrCode}
+                      QR: {booking.qrCode}
                     </span>
-                    <button className="bg-slate-100 text-slate-700 px-3 sm:px-4 py-2 rounded-lg hover:bg-slate-200 transition-colors text-xs sm:text-sm font-medium">
+                    <button
+                      onClick={() =>
+                        (window.location.href = `/booking-confirmation/${booking._id}`)
+                      }
+                      className="bg-slate-100 text-slate-700 px-3 sm:px-4 py-2 rounded-lg hover:bg-slate-200 transition-colors text-xs sm:text-sm font-medium"
+                    >
                       View Ticket
                     </button>
                   </div>
