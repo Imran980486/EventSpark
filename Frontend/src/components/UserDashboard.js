@@ -30,6 +30,8 @@ const UserDashboard = () => {
   const [ticketView, setTicketView] = useState('list'); // 'list' or 'calendar'
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(null);
+  const [calendarBookings, setCalendarBookings] = useState([]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -377,6 +379,21 @@ const UserDashboard = () => {
           ) : (
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
               <Calendar
+                onClickDay={(date) => {
+                  const bookingsForDate = bookings.filter((booking) => {
+                    const bookingDate = new Date(booking.eventId?.date);
+                    return (
+                      bookingDate.getFullYear() === date.getFullYear() &&
+                      bookingDate.getMonth() === date.getMonth() &&
+                      bookingDate.getDate() === date.getDate()
+                    );
+                  });
+                  if (bookingsForDate.length > 0) {
+                    setSelectedCalendarDate(date);
+                    setCalendarBookings(bookingsForDate);
+                    setModalOpen(true);
+                  }
+                }}
                 tileContent={({ date, view }) => {
                   if (view === 'month') {
                     // Find bookings for this date
@@ -490,6 +507,49 @@ const UserDashboard = () => {
                 </div>
               </div>
             )}
+          </ReactModal>
+          {/* Calendar Bookings Modal */}
+          <ReactModal
+            isOpen={modalOpen && calendarBookings.length > 0}
+            onRequestClose={() => { setModalOpen(false); setCalendarBookings([]); }}
+            ariaHideApp={false}
+            className="fixed inset-0 flex items-center justify-center z-50 outline-none"
+            overlayClassName="fixed inset-0 bg-black bg-opacity-40 z-40"
+          >
+            <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md relative">
+              <button
+                className="absolute top-2 right-2 text-slate-400 hover:text-red-500 text-xl font-bold"
+                onClick={() => { setModalOpen(false); setCalendarBookings([]); }}
+                aria-label="Close"
+              >
+                &times;
+              </button>
+              <h2 className="text-lg font-bold text-slate-800 mb-4">Bookings for {selectedCalendarDate && selectedCalendarDate.toLocaleDateString()}</h2>
+              {calendarBookings.map((booking) => (
+                <div key={booking._id} className="flex items-center gap-3 mb-4 p-2 rounded-lg border hover:shadow">
+                  {booking.eventId?.imageUrl && (
+                    <img
+                      src={booking.eventId.imageUrl}
+                      alt={booking.eventId.name}
+                      className="w-16 h-16 object-cover rounded-lg border"
+                    />
+                  )}
+                  <div className="flex-1">
+                    <div className="font-semibold text-slate-800 text-sm">{booking.eventId?.name}</div>
+                    <div className="text-xs text-slate-600">Seat: {booking.seatNumber}</div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setSelectedBooking(booking);
+                      setModalOpen(true);
+                    }}
+                    className="bg-blue-600 text-white px-3 py-1 rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                  >
+                    View Ticket
+                  </button>
+                </div>
+              ))}
+            </div>
           </ReactModal>
         </div>
       )}
