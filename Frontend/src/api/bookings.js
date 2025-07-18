@@ -61,7 +61,7 @@ export const processPayment = async (bookingId, paymentMethod) => {
 export const getUserBookings = async () => {
   try {
     const response = await createAuthInstance().get(
-      "/api/bookings/my-bookings"
+      "/api/bookings/my"
     );
     return response.data.data;
   } catch (error) {
