@@ -32,6 +32,7 @@ const EditEventModal = ({ isOpen, onClose, event, onSubmit }) => {
     "Education",
     "Health",
     "Food",
+    "Movies",
     "Others",
   ];
 

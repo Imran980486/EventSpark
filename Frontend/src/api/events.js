@@ -21,6 +21,13 @@ export const fetchEvent = async (id) => {
   return res.data.data.event;
 };
 
+export const fetchEventById = async (id) => {
+  const res = await axios.get(`${API_URL}/api/events/${id}`, {
+    headers: getAuthHeader(),
+  });
+  return res.data.data.event;
+};
+
 export const createEvent = async (eventData) => {
   let hasFile = eventData.image && eventData.image instanceof File;
   let payload, headers;

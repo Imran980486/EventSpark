@@ -31,6 +31,7 @@ const AddEventModal = ({ isOpen, onClose, onSubmit }) => {
     "Education",
     "Health",
     "Food",
+    "Movies",
     "Others",
   ];
 

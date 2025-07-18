@@ -11,6 +11,10 @@ import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import LandingPage from "./components/LandingPage";
+import EventDetails from "./pages/EventDetails";
+import Booking from "./pages/Booking";
+import Payment from "./pages/Payment";
+import BookingConfirmation from "./pages/BookingConfirmation";
 import axios from "axios";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -89,6 +93,28 @@ function App() {
                   user={user}
                   onLogout={handleLogout}
                 />
+              ) : (
+                <Login setUser={setUser} />
+              )
+            }
+          />
+          <Route
+            path="/event/:eventId"
+            element={user ? <EventDetails /> : <Login setUser={setUser} />}
+          />
+          <Route
+            path="/booking/:eventId"
+            element={user ? <Booking /> : <Login setUser={setUser} />}
+          />
+          <Route
+            path="/payment/:bookingId"
+            element={user ? <Payment /> : <Login setUser={setUser} />}
+          />
+          <Route
+            path="/booking-confirmation/:bookingId"
+            element={
+              user ? (
+                <BookingConfirmation user={user} />
               ) : (
                 <Login setUser={setUser} />
               )
