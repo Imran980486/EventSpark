@@ -5,6 +5,7 @@ import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import QRCode from 'react-qr-code';
 import ReactModal from 'react-modal';
+import { useLocation } from "react-router-dom";
 
 // Helper to format time to 12-hour with AM/PM
 function formatTimeTo12Hour(time24) {
@@ -19,7 +20,13 @@ function formatTimeTo12Hour(time24) {
 }
 
 const UserDashboard = () => {
-  const [activeTab, setActiveTab] = useState("browse");
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(() => {
+    if (location.state && location.state.activeTab) {
+      return location.state.activeTab;
+    }
+    return "browse";
+  });
   const [events, setEvents] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +58,14 @@ const UserDashboard = () => {
     };
     loadData();
   }, []);
+
+  // Optionally, add an effect to update the tab if location.state changes after mount
+  useEffect(() => {
+    if (location.state && location.state.activeTab && location.state.activeTab !== activeTab) {
+      setActiveTab(location.state.activeTab);
+    }
+    // eslint-disable-next-line
+  }, [location.state]);
 
   // Use real bookings data instead of mock data
 
@@ -306,16 +321,16 @@ const UserDashboard = () => {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
                 {bookings.map((booking) => (
                   <div
                     key={booking._id}
-                    className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0 flex flex-col"
-                    style={{ minHeight: '340px' }}
+                    className="bg-white rounded-xl shadow-md border border-slate-200 hover:shadow-lg transition-shadow flex flex-col h-full"
+                    style={{ minHeight: 0, maxWidth: 400, margin: '0 auto' }}
                   >
                     {/* Event image */}
                     {booking.eventId?.imageUrl && (
-                      <div className="h-40 sm:h-48 bg-slate-200 relative flex flex-col justify-end">
+                      <div className="h-28 sm:h-32 bg-slate-200 relative flex flex-col justify-end rounded-t-xl overflow-hidden">
                         <img
                           src={booking.eventId.imageUrl}
                           alt={booking.eventId.name}
@@ -323,50 +338,51 @@ const UserDashboard = () => {
                         />
                       </div>
                     )}
-                    <div className="p-4 sm:p-6 flex flex-col flex-1">
-                      <div className="flex items-center justify-between mb-1">
+                    <div className="border-t border-slate-100"></div>
+                    <div className="p-4 flex flex-col flex-1 min-h-0">
+                      <div className="flex items-center justify-between mb-2">
                         <span
-                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(booking.paymentStatus)}`}
+                          className={`inline-flex px-2 py-0.5 text-xs font-semibold rounded-full ${getStatusColor(booking.paymentStatus)}`}
                         >
                           Payment: {booking.paymentStatus}
                         </span>
-                        <h3 className="text-base sm:text-lg font-semibold text-slate-800">
+                        <h3 className="text-base font-bold text-slate-800 truncate max-w-[140px]" title={booking.eventId?.name}>
                           {booking.eventId?.name || "Event"}
                         </h3>
                       </div>
-                      <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-1">
+                      <div className="flex items-center text-xs text-slate-600 mb-1 truncate" title={booking.eventId?.date + ' at ' + formatTimeTo12Hour(booking.eventId?.time)}>
                         <span className="mr-2">📅</span>
                         {booking.eventId?.date} at {formatTimeTo12Hour(booking.eventId?.time)}
                       </div>
-                      <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-1">
+                      <div className="flex items-center text-xs text-slate-600 mb-1 truncate" title={booking.eventId?.venue}>
                         <span className="mr-2">📍</span>
                         {booking.eventId?.venue}
                       </div>
-                      <div className="flex justify-between text-xs sm:text-sm mb-1">
+                      <div className="flex justify-between text-xs mb-1">
                         <span className="text-slate-600">Seat:</span>
                         <span className="font-medium text-slate-800">
                           {booking.seatNumber}
                         </span>
                       </div>
-                      <div className="flex justify-between text-xs sm:text-sm mb-1">
+                      <div className="flex justify-between text-xs mb-2">
                         <span className="text-slate-600">Price:</span>
                         <span className="font-medium text-slate-800">
                           ${booking.ticketPrice}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between mt-4">
-                        <div className="flex flex-col items-center">
-                          <span className="text-xs text-slate-500 mb-1">QR Code</span>
-                          <div className="bg-white p-2 rounded border w-20 h-20 flex items-center justify-center">
-                            <QRCode value={booking.qrCode || ''} size={64} />
-                          </div>
+                      <div className="flex flex-col items-center mt-2 mb-3">
+                        <span className="text-xs text-slate-500 mb-1">QR Code</span>
+                        <div className="bg-white p-1 rounded border w-16 h-16 flex items-center justify-center">
+                          <QRCode value={booking.qrCode || ''} size={48} />
                         </div>
+                      </div>
+                      <div className="mt-auto pt-2">
                         <button
                           onClick={() => {
                             setSelectedBooking(booking);
                             setModalOpen(true);
                           }}
-                          className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
+                          className="w-full bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-semibold shadow-sm"
                         >
                           View Ticket
                         </button>
@@ -396,7 +412,6 @@ const UserDashboard = () => {
                 }}
                 tileContent={({ date, view }) => {
                   if (view === 'month') {
-                    // Find bookings for this date
                     const bookingsForDate = bookings.filter((booking) => {
                       const bookingDate = new Date(booking.eventId?.date);
                       return (
@@ -407,18 +422,9 @@ const UserDashboard = () => {
                     });
                     if (bookingsForDate.length > 0) {
                       return (
-                        <ul className="mt-1 space-y-1">
-                          {bookingsForDate.map((booking) => (
-                            <li key={booking._id}>
-                              <span className="block text-xs font-semibold text-blue-600 truncate">
-                                {booking.eventId?.name}
-                              </span>
-                              <span className="block text-xs text-slate-500">
-                                Seat: {booking.seatNumber}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
+                        <span className="block text-xs font-semibold text-blue-600 text-center">
+                          {bookingsForDate.length} ticket(s)
+                        </span>
                       );
                     }
                   }
@@ -448,8 +454,8 @@ const UserDashboard = () => {
           )}
           {/* Ticket Details Modal */}
           <ReactModal
-            isOpen={modalOpen}
-            onRequestClose={() => setModalOpen(false)}
+            isOpen={modalOpen && !!selectedBooking && calendarBookings.length === 0}
+            onRequestClose={() => { setModalOpen(false); setSelectedBooking(null); }}
             ariaHideApp={false}
             className="fixed inset-0 flex items-center justify-center z-50 outline-none"
             overlayClassName="fixed inset-0 bg-black bg-opacity-40 z-40"
@@ -531,19 +537,21 @@ const UserDashboard = () => {
                     <img
                       src={booking.eventId.imageUrl}
                       alt={booking.eventId.name}
-                      className="w-16 h-16 object-cover rounded-lg border"
+                      className="w-12 h-12 object-cover rounded-lg border"
                     />
                   )}
                   <div className="flex-1">
-                    <div className="font-semibold text-slate-800 text-sm">{booking.eventId?.name}</div>
+                    <div className="font-semibold text-slate-800 text-xs sm:text-sm">{booking.eventId?.name}</div>
                     <div className="text-xs text-slate-600">Seat: {booking.seatNumber}</div>
+                    <div className="text-xs text-slate-600">Time: {formatTimeTo12Hour(booking.eventId?.time)}</div>
                   </div>
                   <button
                     onClick={() => {
                       setSelectedBooking(booking);
+                      setCalendarBookings([]);
                       setModalOpen(true);
                     }}
-                    className="bg-blue-600 text-white px-3 py-1 rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                    className="bg-blue-600 text-white px-2 py-1 rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
                   >
                     View Ticket
                   </button>
