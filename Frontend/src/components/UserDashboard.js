@@ -443,17 +443,18 @@ const UserDashboard = () => {
                       ))].join(', ');
                       
                       return (
-                        <div className="relative group">
-                          <span className="block text-xs font-semibold text-blue-600 text-center">
+                        <div className="relative group cursor-pointer">
+                          <span className="block text-xs font-semibold text-blue-600 text-center bg-blue-50 px-1 py-0.5 rounded">
                             {bookingsForDate.length} ticket(s)
                           </span>
-                          {/* Tooltip */}
-                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-slate-800 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
+                          {/* Improved Tooltip */}
+                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 bg-slate-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-150 pointer-events-none whitespace-nowrap z-20 min-w-max">
                             <div className="text-center">
-                              <div className="font-semibold mb-1">Event Times:</div>
-                              <div>{eventTimes}</div>
+                              <div className="font-medium text-blue-300 mb-0.5">Event Times</div>
+                              <div className="text-white">{eventTimes}</div>
                             </div>
-                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-slate-800"></div>
+                            {/* Arrow */}
+                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-3 border-r-3 border-t-3 border-transparent border-t-slate-900"></div>
                           </div>
                         </div>
                       );
