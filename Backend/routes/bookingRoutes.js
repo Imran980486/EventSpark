@@ -259,6 +259,19 @@ router.get("/my-bookings", auth, async (req, res) => {
   }
 });
 
+// Get all bookings for the authenticated user
+router.get("/my", auth, async (req, res) => {
+  try {
+    const bookings = await Booking.find({ userId: req.user._id })
+      .populate("eventId", "name date time venue imageUrl")
+      .sort({ createdAt: -1 });
+    res.json({ success: true, data: bookings });
+  } catch (error) {
+    console.error("Error fetching user bookings:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 // Get booking details
 router.get("/:bookingId", auth, async (req, res) => {
   try {
