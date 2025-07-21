@@ -3,6 +3,21 @@ const { body, validationResult } = require("express-validator");
 const authService = require("../services/authService");
 const auth = require("../middleware/auth");
 const User = require("../models/User");
+const multer = require("multer");
+const multerS3 = require("multer-s3");
+const AWS = require("aws-sdk");
+
+// S3 config for profile picture upload
+const s3 = new AWS.S3();
+const uploadProfilePic = multer({
+  storage: multerS3({
+    s3: s3,
+    bucket: process.env.AWS_S3_BUCKET,
+    key: function (req, file, cb) {
+      cb(null, `profile-pics/${Date.now()}_${file.originalname}`);
+    },
+  }),
+});
 
 const router = express.Router();
 
@@ -219,6 +234,32 @@ router.get("/profile", auth, async (req, res) => {
     });
   }
 });
+
+// Update user profile (name, password, profile picture)
+router.patch(
+  "/profile",
+  auth,
+  uploadProfilePic.single("profilePic"),
+  async (req, res) => {
+    try {
+      const { name, currentPassword, newPassword } = req.body;
+      const profilePic = req.file ? req.file.location : undefined;
+      const result = await authService.updateUserProfile({
+        userId: req.user._id,
+        name,
+        currentPassword,
+        newPassword,
+        profilePic,
+      });
+      res.status(200).json(result);
+    } catch (error) {
+      res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  }
+);
 
 // Get current user info (requires auth)
 router.get("/me", auth, async (req, res) => {

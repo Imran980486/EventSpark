@@ -301,6 +301,36 @@ const createUserAndSendInvite = async ({ name, email, role }) => {
   return { success: true, user: user.toJSON() };
 };
 
+// Update user profile (name, password, profile picture)
+const updateUserProfile = async ({ userId, name, currentPassword, newPassword, profilePic }) => {
+  const user = await User.findById(userId);
+  if (!user) throw new Error("User not found");
+
+  // Update name if provided
+  if (name && name !== user.name) {
+    user.name = name;
+  }
+
+  // Update profile picture if provided
+  if (profilePic) {
+    user.profilePic = profilePic;
+  }
+
+  // Update password if both current and new password are provided
+  if (currentPassword && newPassword) {
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) throw new Error("Current password is incorrect");
+    user.password = newPassword;
+  }
+
+  await user.save();
+  return {
+    success: true,
+    message: "Profile updated successfully",
+    data: { user: user.toJSON() },
+  };
+};
+
 module.exports = {
   registerUser,
   loginUser,
@@ -310,4 +340,5 @@ module.exports = {
   verifyOTP,
   verifyEmailOTP,
   createUserAndSendInvite,
+  updateUserProfile,
 };

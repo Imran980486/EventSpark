@@ -18,6 +18,7 @@ import BookingConfirmation from "./pages/BookingConfirmation";
 import axios from "axios";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import ProfilePage from "./pages/ProfilePage";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -115,6 +116,16 @@ function App() {
             element={
               user ? (
                 <BookingConfirmation user={user} />
+              ) : (
+                <Login setUser={setUser} />
+              )
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              user ? (
+                <ProfilePage user={user} setUser={setUser} />
               ) : (
                 <Login setUser={setUser} />
               )

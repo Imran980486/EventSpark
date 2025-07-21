@@ -3,6 +3,7 @@ import AdminDashboard from "./AdminDashboard";
 import OrganizerPanel from "./OrganizerPanel";
 import UserDashboard from "./UserDashboard";
 import Logo from "./Logo";
+import { useNavigate } from "react-router-dom";
 
 const LandingPage = ({
   userRole = "user",
@@ -11,6 +12,7 @@ const LandingPage = ({
   onLogout,
 }) => {
   const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
 
   const renderRoleBasedView = () => {
     switch (userRole) {
@@ -53,9 +55,13 @@ const LandingPage = ({
                 <p className="text-xs sm:text-sm text-slate-600">
                   Welcome back,
                 </p>
-                <p className="text-sm font-medium text-slate-800 text-right w-full">
+                <button
+                  className="text-sm font-medium text-blue-700 hover:underline text-right w-full focus:outline-none"
+                  onClick={() => navigate("/profile")}
+                  title="View Profile"
+                >
                   {userName}
-                </p>
+                </button>
               </div>
               <div className="flex items-center space-x-2 px-3 py-1 bg-slate-100 rounded-full">
                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>
