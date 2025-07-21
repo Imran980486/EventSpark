@@ -242,7 +242,7 @@ router.patch(
   uploadProfilePic.single("profilePic"),
   async (req, res) => {
     try {
-      const { name, currentPassword, newPassword } = req.body;
+      const { name, currentPassword, newPassword, phoneNumber } = req.body;
       const profilePic = req.file ? req.file.location : undefined;
       const result = await authService.updateUserProfile({
         userId: req.user._id,
@@ -250,6 +250,7 @@ router.patch(
         currentPassword,
         newPassword,
         profilePic,
+        phoneNumber,
       });
       res.status(200).json(result);
     } catch (error) {
