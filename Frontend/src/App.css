@@ -56,3 +56,32 @@ select:focus {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Hide the default date number for ticket dates so only our custom content is visible */
+.hide-default-date .react-calendar__tile span {
+  visibility: hidden;
+}
+
+/* Highlight ticket dates like 'today' highlight in react-calendar */
+.ticket-highlight-single abbr {
+  background: #fecaca; /* Tailwind red-200 */
+  color: #b91c1c;      /* Tailwind red-700 */
+  font-weight: bold;
+  border-radius: 9999px;
+  padding: 0.25em 0.6em;
+}
+.ticket-highlight-multi abbr {
+  background: #dc2626; /* Tailwind red-600 */
+  color: #fff;         /* White */
+  font-weight: bold;
+  border-radius: 9999px;
+  padding: 0.25em 0.6em;
+}
+
+/* Highlight ticket dates exactly like 'today', but in red */
+.react-calendar__tile--now-ticket {
+  background: #dc2626 !important; /* Tailwind red-600 */
+  color: #fff !important;
+  font-weight: bold;
+  border-radius: 9999px;
+}
