@@ -4,24 +4,23 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const mongoose = require("mongoose");
+const compression = require("compression"); 
 
 const app = express();
 const PORT = process.env.PORT || 8080;
 
 // MongoDB Connection
 mongoose
-  .connect(
-    process.env.MONGODB_URI || "mongodb://localhost:27017/eventspark-dev",
-    {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    }
-  )
-  .then(() => console.log("Connected to MongoDB"))
-  .catch((err) => console.error("MongoDB connection error:", err));
+  .connect(process.env.MONGODB_URI || "mongodb://localhost:27017/eventspark-dev", {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+  })
+  .then(() => console.log(" Connected to MongoDB"))
+  .catch((err) => console.error("❌ MongoDB connection error:", err));
 
 // Middleware
 app.use(helmet());
+app.use(compression()); 
 app.use(morgan("combined"));
 app.use(express.json());
 
@@ -34,20 +33,15 @@ const allowedProd = [
 app.use(
   cors({
     origin: (origin, cb) => {
-      // allow requests with no Origin header (mobile apps, curl, etc.)
       if (!origin) return cb(null, true);
-
-      // allow any localhost:* in dev
       if (origin.startsWith("http://localhost")) return cb(null, true);
-
-      // allow the two Vercel front-end URLs in prod
       return allowedProd.includes(origin)
         ? cb(null, true)
         : cb(new Error(`CORS blocked for origin: ${origin}`));
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-    credentials: true, // set to true only if you send cookies / auth headers
+    credentials: true,
   })
 );
 
@@ -56,7 +50,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api", require("./routes/healthRoutes"));
 app.use("/api/events", require("./routes/eventRoutes"));
 
-// Error handling middleware
+/* ───────────  Error Handler  ─────────── */
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({
@@ -65,7 +59,7 @@ app.use((err, req, res, next) => {
   });
 });
 
-// 404 handler
+/* ───────────  404 Handler  ─────────── */
 app.use("*", (req, res) => {
   res.status(404).json({
     success: false,
@@ -74,7 +68,7 @@ app.use("*", (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`EventSpark Auth Backend is running on port ${PORT}!`);
+  console.log(`🚀 EventSpark Backend running on port ${PORT}`);
 });
 
 module.exports = app;

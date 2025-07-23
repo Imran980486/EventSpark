@@ -1,29 +1,52 @@
 const Event = require("../models/Events");
-const AWS = require("aws-sdk");
 const multer = require("multer");
-const multerS3 = require("multer-s3");
+const path = require("path");
 
-// Configure AWS S3
-AWS.config.update({
-  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  region: process.env.AWS_REGION,
-});
-const s3 = new AWS.S3();
+// Determine environment
+const isProduction = process.env.NODE_ENV === "production";
 
-// Multer S3 storage
-const upload = multer({
-  storage: multerS3({
-    s3: s3,
-    bucket: process.env.AWS_S3_BUCKET,
-    metadata: function (req, file, cb) {
-      cb(null, { fieldName: file.fieldname });
-    },
-    key: function (req, file, cb) {
-      cb(null, `events/${Date.now()}_${file.originalname}`);
-    },
-  }),
-});
+// Upload middleware
+let upload;
+
+if (isProduction) {
+  const AWS = require("aws-sdk");
+  const multerS3 = require("multer-s3");
+
+  // Configure AWS S3
+  AWS.config.update({
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    region: process.env.AWS_REGION,
+  });
+
+  const s3 = new AWS.S3();
+
+  upload = multer({
+    storage: multerS3({
+      s3: s3,
+      bucket: process.env.AWS_S3_BUCKET,
+      acl: "public-read",
+      metadata: function (req, file, cb) {
+        cb(null, { fieldName: file.fieldname });
+      },
+      key: function (req, file, cb) {
+        cb(null, `events/${Date.now()}_${file.originalname}`);
+      },
+    }),
+  });
+} else {
+  // Local storage for development
+  upload = multer({
+    storage: multer.diskStorage({
+      destination: function (req, file, cb) {
+        cb(null, "uploads/");
+      },
+      filename: function (req, file, cb) {
+        cb(null, `${Date.now()}_${file.originalname}`);
+      },
+    }),
+  });
+}
 
 // Middleware for single image upload
 exports.uploadEventImage = upload.single("image");
@@ -31,12 +54,18 @@ exports.uploadEventImage = upload.single("image");
 /* ─────────────  CREATE  ─────────────────────────────────────── */
 exports.createEvent = async (req, res, next) => {
   try {
-    let imageUrl = req.file ? req.file.location : "";
+    let imageUrl = "";
+
+    if (req.file) {
+      imageUrl = isProduction ? req.file.location : `/uploads/${req.file.filename}`;
+    }
+
     const event = await Event.create({
       ...req.body,
       imageUrl,
       createdBy: req.user.id,
     });
+
     res.status(201).json({ success: true, data: { event } });
   } catch (err) {
     next(err);
@@ -63,7 +92,6 @@ exports.getEvents = async (req, res, next) => {
       // Only upcoming events
       q.date = { $gt: new Date().toISOString().slice(0, 10) };
     }
-    // Admin sees all events
 
     const events = await Event.find(q)
       .populate("createdBy", "name email _id")
@@ -108,8 +136,11 @@ exports.updateEvent = async (req, res, next) => {
     }
 
     if (req.file) {
-      req.body.imageUrl = req.file.location;
+      req.body.imageUrl = isProduction
+        ? req.file.location
+        : `/uploads/${req.file.filename}`;
     }
+
     Object.assign(event, req.body);
     await event.save();
 

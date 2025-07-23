@@ -1,8 +1,10 @@
-import React, { useState } from "react";
-import AdminDashboard from "./AdminDashboard";
-import OrganizerPanel from "./OrganizerPanel";
-import UserDashboard from "./UserDashboard";
+import React, { useState, Suspense, lazy } from "react";
 import Logo from "./Logo";
+
+// Lazy load dashboards
+const AdminDashboard = lazy(() => import("./AdminDashboard"));
+const OrganizerPanel = lazy(() => import("./OrganizerPanel"));
+const UserDashboard = lazy(() => import("./UserDashboard"));
 
 const LandingPage = ({
   userRole = "user",
@@ -82,7 +84,15 @@ const LandingPage = ({
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
           </div>
         ) : (
-          renderRoleBasedView()
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500"></div>
+              </div>
+            }
+          >
+            {renderRoleBasedView()}
+          </Suspense>
         )}
       </main>
     </div>
