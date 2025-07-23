@@ -11,10 +11,17 @@ import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import LandingPage from "./components/LandingPage";
+import EventDetails from "./pages/EventDetails";
+import Booking from "./pages/Booking";
+import Payment from "./pages/Payment";
+import BookingConfirmation from "./pages/BookingConfirmation";
 import axios from "axios";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import ProfilePage from "./pages/ProfilePage";
 
 function App() {
-  const [user, setUser] = useState(null); // { name, role, ... }
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // Check for JWT and fetch user info
@@ -54,42 +61,79 @@ function App() {
   }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            user ? (
-              <LandingPage
-                userRole={user.role}
-                userName={user.name}
-                onLogout={handleLogout}
-              />
-            ) : (
-              <Login setUser={setUser} />
-            )
-          }
-        />
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login setUser={setUser} />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route
-          path="/dashboard"
-          element={
-            user ? (
-              <LandingPage
-                userRole={user.role}
-                userName={user.name}
-                onLogout={handleLogout}
-              />
-            ) : (
-              <Login setUser={setUser} />
-            )
-          }
-        />
-      </Routes>
-    </BrowserRouter>
+    <>
+      <ToastContainer position="top-right" autoClose={3000} />
+      <BrowserRouter>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              user ? (
+                <LandingPage
+                  userRole={user.role}
+                  userName={user.name}
+                  user={user}
+                  onLogout={handleLogout}
+                />
+              ) : (
+                <Login setUser={setUser} />
+              )
+            }
+          />
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login setUser={setUser} />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route
+            path="/dashboard"
+            element={
+              user ? (
+                <LandingPage
+                  userRole={user.role}
+                  userName={user.name}
+                  user={user}
+                  onLogout={handleLogout}
+                />
+              ) : (
+                <Login setUser={setUser} />
+              )
+            }
+          />
+          <Route
+            path="/event/:eventId"
+            element={user ? <EventDetails /> : <Login setUser={setUser} />}
+          />
+          <Route
+            path="/booking/:eventId"
+            element={user ? <Booking /> : <Login setUser={setUser} />}
+          />
+          <Route
+            path="/payment/:bookingId"
+            element={user ? <Payment /> : <Login setUser={setUser} />}
+          />
+          <Route
+            path="/booking-confirmation/:bookingId"
+            element={
+              user ? (
+                <BookingConfirmation user={user} />
+              ) : (
+                <Login setUser={setUser} />
+              )
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              user ? (
+                <ProfilePage user={user} setUser={setUser} />
+              ) : (
+                <Login setUser={setUser} />
+              )
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </>
   );
 }
 

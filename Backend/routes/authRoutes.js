@@ -2,6 +2,22 @@ const express = require("express");
 const { body, validationResult } = require("express-validator");
 const authService = require("../services/authService");
 const auth = require("../middleware/auth");
+const User = require("../models/User");
+const multer = require("multer");
+const multerS3 = require("multer-s3");
+const AWS = require("aws-sdk");
+
+// S3 config for profile picture upload
+const s3 = new AWS.S3();
+const uploadProfilePic = multer({
+  storage: multerS3({
+    s3: s3,
+    bucket: process.env.AWS_S3_BUCKET,
+    key: function (req, file, cb) {
+      cb(null, `profile-pics/${Date.now()}_${file.originalname}`);
+    },
+  }),
+});
 
 const router = express.Router();
 
@@ -219,6 +235,33 @@ router.get("/profile", auth, async (req, res) => {
   }
 });
 
+// Update user profile (name, password, profile picture)
+router.patch(
+  "/profile",
+  auth,
+  uploadProfilePic.single("profilePic"),
+  async (req, res) => {
+    try {
+      const { name, currentPassword, newPassword, phoneNumber } = req.body;
+      const profilePic = req.file ? req.file.location : undefined;
+      const result = await authService.updateUserProfile({
+        userId: req.user._id,
+        name,
+        currentPassword,
+        newPassword,
+        profilePic,
+        phoneNumber,
+      });
+      res.status(200).json(result);
+    } catch (error) {
+      res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+  }
+);
+
 // Get current user info (requires auth)
 router.get("/me", auth, async (req, res) => {
   try {
@@ -233,6 +276,146 @@ router.get("/me", auth, async (req, res) => {
       success: false,
       message: "Failed to fetch user info",
     });
+  }
+});
+
+// --- Admin User Management ---
+
+// Fetch all users, grouped by role (admin only)
+// TODO: Add admin authentication middleware for production
+router.get("/users", async (req, res) => {
+  try {
+    const users = await User.find(
+      {},
+      "name email role isEmailVerified createdAt"
+    );
+    const grouped = { admin: [], organizer: [], user: [] };
+    users.forEach((u) => grouped[u.role].push(u));
+    res.json({ success: true, users: grouped });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Add a new user (admin/organizer), send invite email (admin only)
+// TODO: Add admin authentication middleware for production
+router.post("/users", async (req, res) => {
+  try {
+    const { name, email, role } = req.body;
+    if (!name || !email || !role) {
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Name, email, and role are required.",
+        });
+    }
+    if (!["admin", "organizer"].includes(role)) {
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Role must be 'admin' or 'organizer'.",
+        });
+    }
+    const result = await authService.createUserAndSendInvite({
+      name,
+      email,
+      role,
+    });
+    res.json({
+      success: true,
+      user: result.user,
+      message: "Invite sent successfully.",
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Update user role (admin only)
+// TODO: Add admin authentication middleware for production
+router.patch("/users/role", async (req, res) => {
+  try {
+    const { email, role } = req.body;
+    if (!email || !role) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Email and role are required." });
+    }
+    if (!["admin", "organizer", "user"].includes(role)) {
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "Role must be 'admin', 'organizer', or 'user'.",
+        });
+    }
+    // Find user
+    const user = await require("../models/User").findOne({ email });
+    if (!user) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found." });
+    }
+    if (user.role === role) {
+      return res
+        .status(400)
+        .json({ success: false, message: `User is already a ${role}.` });
+    }
+    user.role = role;
+    await user.save();
+    // Send notification email about role change
+    await require("../services/emailService").sendOTPEmail(
+      email,
+      "",
+      "rolechange",
+      role
+    );
+    res.json({
+      success: true,
+      message: `User role updated to ${role} and notified by email.`,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// --- Additional User Fetch Endpoints ---
+// TODO: Add admin authentication middleware for production
+router.get("/users/all", async (req, res) => {
+  try {
+    const users = await User.find(
+      {},
+      "name email role isEmailVerified createdAt"
+    );
+    res.json({ success: true, users });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+// TODO: Add admin authentication middleware for production
+router.get("/users/organizers", async (req, res) => {
+  try {
+    const users = await User.find(
+      { role: "organizer" },
+      "name email role isEmailVerified createdAt"
+    );
+    res.json({ success: true, users });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+// TODO: Add admin authentication middleware for production
+router.get("/users/admins", async (req, res) => {
+  try {
+    const users = await User.find(
+      { role: "admin" },
+      "name email role isEmailVerified createdAt"
+    );
+    res.json({ success: true, users });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 });
 

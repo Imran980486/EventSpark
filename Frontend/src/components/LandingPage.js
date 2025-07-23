@@ -3,16 +3,23 @@ import AdminDashboard from "./AdminDashboard";
 import OrganizerPanel from "./OrganizerPanel";
 import UserDashboard from "./UserDashboard";
 import Logo from "./Logo";
+import { useNavigate } from "react-router-dom";
 
-const LandingPage = ({ userRole = "user", userName = "User", onLogout }) => {
+const LandingPage = ({
+  userRole = "user",
+  userName = "User",
+  user,
+  onLogout,
+}) => {
   const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
 
   const renderRoleBasedView = () => {
     switch (userRole) {
       case "admin":
         return <AdminDashboard />;
       case "organizer":
-        return <OrganizerPanel />;
+        return <OrganizerPanel user={user} />;
       case "user":
         return <UserDashboard />;
       default:
@@ -42,11 +49,29 @@ const LandingPage = ({ userRole = "user", userName = "User", onLogout }) => {
             <div className="flex items-center space-x-3">
               <Logo size={40} />
             </div>
-
             <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-4 w-full sm:w-auto">
-              <div className="text-center sm:text-right">
-                <p className="text-xs sm:text-sm text-slate-600">Welcome back,</p>
-                <p className="text-sm font-medium text-slate-800">{userName}</p>
+              <div className="text-center sm:text-right flex items-center gap-2">
+                <p className="text-xs sm:text-sm text-slate-600">
+                  Welcome back,
+                </p>
+                {/* Username bold, bigger, and profile image thumbnail */}
+                <button
+                  className="flex items-center gap-2 focus:outline-none group"
+                  onClick={() => navigate('/profile')}
+                  title="View Profile"
+                  style={{ background: 'none', border: 'none', padding: 0 }}
+                >
+                  <span className="text-base sm:text-lg font-bold text-slate-800 group-hover:underline">{userName}</span>
+                  <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden border border-slate-300">
+                    {user?.profilePic ? (
+                      <img src={user.profilePic} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                      <svg className="w-6 h-6 text-slate-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z" />
+                      </svg>
+                    )}
+                  </div>
+                </button>
               </div>
               <div className="flex items-center space-x-2 px-3 py-1 bg-slate-100 rounded-full">
                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>

@@ -154,6 +154,7 @@ const resetPassword = async (email, otp, newPassword) => {
     user.password = newPassword;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
+    user.isEmailVerified = true;
     await user.save();
 
     return {
@@ -208,9 +209,15 @@ const verifyOTP = async (email, otp) => {
       throw new Error("Invalid OTP");
     }
 
+    // Set email as verified and clear OTP fields
+    user.isEmailVerified = true;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
     return {
       success: true,
-      message: "OTP is valid",
+      message: "OTP is valid. Email verified successfully.",
     };
   } catch (error) {
     throw error;
@@ -251,6 +258,84 @@ const verifyEmailOTP = async (email, otp) => {
   }
 };
 
+// Create user and send invite (admin/organizer)
+const createUserAndSendInvite = async ({ name, email, role }) => {
+  // Check if user already exists
+  let user = await User.findOne({ email });
+  if (user) {
+    if (user.role === role) {
+      throw new Error(
+        "User with this email already exists and already has this role"
+      );
+    }
+    // Update role
+    user.role = role;
+    await user.save();
+    // Send notification email about role change
+    await sendOTPEmail(email, "", "rolechange", role);
+    return {
+      success: true,
+      user: user.toJSON(),
+      message: `User role updated to ${role} and notified by email.`,
+    };
+  }
+  // Generate a random password (temporary)
+  const tempPassword = crypto.randomBytes(8).toString("hex");
+  // Generate reset token for password setup
+  const otp = generateOTP();
+  const resetToken = crypto.createHash("sha256").update(otp).digest("hex");
+  const resetExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+  // Create user (unverified)
+  user = new User({
+    name,
+    email,
+    password: tempPassword,
+    role,
+    isEmailVerified: false,
+    resetPasswordToken: resetToken,
+    resetPasswordExpires: resetExpires,
+  });
+  await user.save();
+  // Send invite email with reset link (use OTP as code)
+  await sendOTPEmail(email, otp, "invite");
+  return { success: true, user: user.toJSON() };
+};
+
+// Update user profile (name, password, profile picture, phone number)
+const updateUserProfile = async ({ userId, name, currentPassword, newPassword, profilePic, phoneNumber }) => {
+  const user = await User.findById(userId);
+  if (!user) throw new Error("User not found");
+
+  // Update name if provided
+  if (name && name !== user.name) {
+    user.name = name;
+  }
+
+  // Update phone number if provided
+  if (phoneNumber && phoneNumber !== user.phoneNumber) {
+    user.phoneNumber = phoneNumber;
+  }
+
+  // Update profile picture if provided
+  if (profilePic) {
+    user.profilePic = profilePic;
+  }
+
+  // Update password if both current and new password are provided
+  if (currentPassword && newPassword) {
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) throw new Error("Current password is incorrect");
+    user.password = newPassword;
+  }
+
+  await user.save();
+  return {
+    success: true,
+    message: "Profile updated successfully",
+    data: { user: user.toJSON() },
+  };
+};
+
 module.exports = {
   registerUser,
   loginUser,
@@ -259,4 +344,6 @@ module.exports = {
   getUserProfile,
   verifyOTP,
   verifyEmailOTP,
+  createUserAndSendInvite,
+  updateUserProfile,
 };
