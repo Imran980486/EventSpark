@@ -7,6 +7,9 @@ import QRCode from 'react-qr-code';
 import ReactModal from 'react-modal';
 import { useLocation } from "react-router-dom";
 import { fetchEventById } from "../api/events";
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
+import { FaRegCalendarAlt, FaSearch } from 'react-icons/fa';
 
 // Helper to format time to 12-hour with AM/PM
 function formatTimeTo12Hour(time24) {
@@ -41,6 +44,11 @@ const UserDashboard = () => {
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(null);
   const [calendarBookings, setCalendarBookings] = useState([]);
   const [eventDescriptions, setEventDescriptions] = useState({});
+  const [eventView, setEventView] = useState('grid'); // 'grid' or 'calendar'
+  const [eventDateRange, setEventDateRange] = useState([null, null]);
+  const [eventCalendarDate, setEventCalendarDate] = useState(null);
+  const [calendarEvents, setCalendarEvents] = useState([]);
+  const [eventModalOpen, setEventModalOpen] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
@@ -110,6 +118,29 @@ const UserDashboard = () => {
     }
   };
 
+  // Helper: filter events by date range
+  const filterEventsByDateRange = (events, range) => {
+    if (!range[0] && !range[1]) return events;
+    return events.filter(ev => {
+      const evDate = new Date(ev.date);
+      if (range[0] && evDate < range[0]) return false;
+      if (range[1] && evDate > range[1]) return false;
+      return true;
+    });
+  };
+
+  // Update formatDateLabel to include the year
+  const formatDateLabel = (dateStr) => {
+    const date = new Date(dateStr);
+    return (
+      date.toLocaleString('en-US', { month: 'short' }).toUpperCase() +
+      '\n' +
+      String(date.getDate()).padStart(2, '0') +
+      ', ' +
+      date.getFullYear()
+    );
+  };
+
   return (
     <div className="space-y-6 px-2 w-full" style={{ maxWidth: 1200 }}>
       {/* Page Header */}
@@ -151,160 +182,332 @@ const UserDashboard = () => {
       {/* Browse Events Tab */}
       {activeTab === "browse" && (
         <div className="space-y-6">
-          {/* Categories Filter & Search Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2">
-            <div className="flex flex-wrap gap-2 overflow-x-auto">
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  onClick={() => setSelectedCategory(category)}
-                  className={`px-3 sm:px-4 py-2 rounded-full transition-colors text-xs sm:text-sm font-medium whitespace-nowrap
-                  ${
-                    selectedCategory === category
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 text-slate-700 hover:bg-blue-100 hover:text-blue-700"
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
-            <div className="flex justify-end w-full sm:w-auto">
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search events..."
-                className="w-full sm:w-72 px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm"
-              />
+          {/* Filter Bar Card - Improved Alignment */}
+          <div className="bg-white rounded-2xl shadow-md px-4 py-4 mb-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6 w-full">
+              {/* Left: Date Range + View Toggle */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-shrink-0 min-w-[320px]">
+                {/* Date Range Picker */}
+                <div className="flex flex-col gap-1 min-w-[220px]">
+                  <label className="text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
+                    <span className="inline-block align-middle"><FaRegCalendarAlt /></span>
+                    Filter by Date Range
+                  </label>
+                  <div className="relative flex items-center">
+                    <DatePicker
+                      selectsRange
+                      startDate={eventDateRange[0]}
+                      endDate={eventDateRange[1]}
+                      onChange={(update) => setEventDateRange(update)}
+                      isClearable={false}
+                      placeholderText="Select date range"
+                      className="w-56 px-4 py-2 border border-blue-200 bg-slate-50 rounded-lg text-sm shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10"
+                      calendarClassName="z-50"
+                      dateFormat="MMM d, yyyy"
+                      renderCustomHeader={undefined}
+                      value={eventDateRange[0] && eventDateRange[1] ? `${eventDateRange[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} – ${eventDateRange[1].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
+                    />
+                    {/* Calendar icon inside input */}
+                    <span className="absolute right-3 text-blue-400 pointer-events-none">
+                      <FaRegCalendarAlt />
+                    </span>
+                    {/* Clear button */}
+                    {(eventDateRange[0] || eventDateRange[1]) && (
+                      <button
+                        className="absolute right-8 text-xs text-slate-500 hover:text-red-500 focus:outline-none"
+                        style={{ top: '50%', transform: 'translateY(-50%)' }}
+                        onClick={() => setEventDateRange([null, null])}
+                        tabIndex={-1}
+                        aria-label="Clear date range"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                  <span className="text-xs text-slate-500 mt-1">Pick a start and end date to filter events.</span>
+                </div>
+                {/* View Toggle */}
+                <div className="flex items-center gap-2 mt-2 sm:mt-0">
+                  <button
+                    className={`px-4 py-2 rounded-l-lg border border-blue-500 text-sm font-medium focus:outline-none transition-colors duration-150 ${eventView === 'grid' ? 'bg-blue-500 text-white' : 'bg-white text-blue-500 hover:bg-blue-50'}`}
+                    onClick={() => setEventView('grid')}
+                  >
+                    List View
+                  </button>
+                  <button
+                    className={`px-4 py-2 rounded-r-lg border border-blue-500 text-sm font-medium focus:outline-none transition-colors duration-150 ${eventView === 'calendar' ? 'bg-blue-500 text-white' : 'bg-white text-blue-500 hover:bg-blue-50'}`}
+                    onClick={() => setEventView('calendar')}
+                  >
+                    Calendar View
+                  </button>
+                </div>
+              </div>
+              {/* Divider for visual grouping on desktop */}
+              <div className="hidden md:block h-12 w-px bg-slate-100 mx-2" />
+              {/* Middle: Category Chips */}
+              <div className="flex flex-wrap gap-2 justify-center md:justify-start flex-1 min-w-[200px]">
+                {categories.map((category) => (
+                  <button
+                    key={category}
+                    onClick={() => setSelectedCategory(category)}
+                    className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors duration-150 shadow-sm border focus:outline-none ${selectedCategory === category ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-700'}`}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
+              {/* Divider for visual grouping on desktop */}
+              <div className="hidden md:block h-12 w-px bg-slate-100 mx-2" />
+              {/* Right: Search Bar */}
+              <div className="relative w-full md:w-72 max-w-xs ml-auto flex-shrink-0 mt-2 md:mt-0">
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search events..."
+                  className="w-full px-4 py-2 border border-blue-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm pl-10"
+                />
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none">
+                  <FaSearch />
+                </span>
+              </div>
             </div>
           </div>
-
-          {/* Events Grid */}
-          {loading ? (
-            <div className="text-center py-8 text-blue-600 font-semibold">
-              Loading events...
-            </div>
-          ) : error ? (
-            <div className="text-center py-8 text-red-600 font-semibold">
-              {error}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {(() => {
-                const filtered = events.filter(
+          {/* Events Grid or Calendar View */}
+          {eventView === 'grid' ? (
+            loading ? (
+              <div className="text-center py-8 text-blue-600 font-semibold">
+                Loading events...
+              </div>
+            ) : error ? (
+              <div className="text-center py-8 text-red-600 font-semibold">
+                {error}
+              </div>
+            ) : (() => {
+              // Filter and sort events by date ascending
+              const filtered = filterEventsByDateRange(events, eventDateRange)
+                .filter(
                   (ev) =>
-                    (selectedCategory === "All" ||
-                      ev.category === selectedCategory) &&
+                    (selectedCategory === "All" || ev.category === selectedCategory) &&
                     (ev.name?.toLowerCase().includes(search.toLowerCase()) ||
-                      ev.description
-                        ?.toLowerCase()
-                        .includes(search.toLowerCase()) ||
+                      ev.description?.toLowerCase().includes(search.toLowerCase()) ||
                       ev.venue?.toLowerCase().includes(search.toLowerCase()))
+                )
+                .sort((a, b) => new Date(a.date) - new Date(b.date));
+              if (filtered.length === 0) {
+                return (
+                  <div className="col-span-full text-center py-12">
+                    <h3 className="text-lg font-medium text-slate-800 mb-1">
+                      No events found
+                    </h3>
+                    <p className="text-slate-600 text-sm">
+                      Try a different category, search term, or date range.
+                    </p>
+                  </div>
                 );
-                if (filtered.length === 0) {
-                  return (
-                    <div className="col-span-full text-center py-12">
-                      <h3 className="text-lg font-medium text-slate-800 mb-1">
-                        No events found
-                      </h3>
-                      <p className="text-slate-600 text-sm">
-                        Try a different category or search term.
-                      </p>
+              }
+              // Group events by date (YYYY-MM-DD)
+              const grouped = {};
+              filtered.forEach(ev => {
+                const dateKey = ev.date;
+                if (!grouped[dateKey]) grouped[dateKey] = [];
+                grouped[dateKey].push(ev);
+              });
+              // Helper to format date for left column (e.g., JUL 25)
+              const formatDateLabel = (dateStr) => {
+                const date = new Date(dateStr);
+                return date.toLocaleString('en-US', { month: 'short' }).toUpperCase() + '\n' + String(date.getDate()).padStart(2, '0');
+              };
+              // Render grouped list
+              return (
+                <div className="flex flex-col gap-6">
+                  {Object.keys(grouped).sort((a, b) => new Date(a) - new Date(b)).map(dateKey => (
+                    <div key={dateKey} className="flex gap-4 items-start">
+                      {/* Date column */}
+                      <div className="w-16 flex flex-col items-center pt-2">
+                        <span className="text-xs font-bold text-blue-900 whitespace-pre text-center tracking-wide">
+                          {formatDateLabel(dateKey)}
+                        </span>
+                      </div>
+                      {/* Events for this date */}
+                      <div className="flex-1 flex flex-col gap-4">
+                        {grouped[dateKey].map(event => {
+                          const isLong = event.description && event.description.length > 120;
+                          const expanded = expandedEvents[event._id] || false;
+                          return (
+                            <div
+                              key={event._id}
+                              className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0"
+                            >
+                              <div className="flex flex-col sm:flex-row">
+                                <div className="h-32 sm:h-32 w-full sm:w-48 bg-slate-200 relative flex flex-col justify-end">
+                                  <img
+                                    src={event.imageUrl}
+                                    alt={event.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <div className="w-full flex justify-end pb-2 pr-2 absolute bottom-0 right-0">
+                                    <span className="bg-blue-600 text-white px-2 py-1 rounded-full text-xs font-medium mb-1">
+                                      {event.category}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="flex-1 p-4 sm:p-6 flex flex-col justify-between">
+                                  <div>
+                                    <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
+                                      {event.name}
+                                    </h3>
+                                    <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-2">
+                                      <span className="mr-2">📅</span>
+                                      {event.date} at {formatTimeTo12Hour(event.time)}
+                                    </div>
+                                    <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-2">
+                                      <span className="mr-2">📍</span>
+                                      {event.venue}
+                                    </div>
+                                    <div
+                                      style={{ minHeight: 48, maxHeight: 48, overflow: "hidden", marginBottom: 8 }}
+                                    >
+                                      <p
+                                        className={`text-slate-600 text-xs sm:text-sm ${!expanded && isLong ? "line-clamp-2" : ""}`}
+                                      >
+                                        {event.description}
+                                      </p>
+                                      {isLong ? (
+                                        <button
+                                          className="text-blue-600 text-xs font-medium focus:outline-none mt-1"
+                                          onClick={() =>
+                                            setExpandedEvents((prev) => ({
+                                              ...prev,
+                                              [event._id]: !prev[event._id],
+                                            }))
+                                          }
+                                        >
+                                          {expanded ? "Show Less" : "Read More"}
+                                        </button>
+                                      ) : (
+                                        <div style={{ height: 16 }} aria-hidden="true"></div>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center justify-between mt-2">
+                                    <span className="text-base sm:text-lg text-slate-800">
+                                      {typeof event.ticketPrice === "number" ? `$${event.ticketPrice}` : ""}
+                                    </span>
+                                    <button
+                                      onClick={() => (window.location.href = `/event/${event._id}`)}
+                                      className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
+                                    >
+                                      Book Now
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  );
-                }
-                return filtered.map((event) => {
-                  const isLong =
-                    event.description && event.description.length > 120;
-                  const expanded = expandedEvents[event._id] || false;
-                  return (
-                    <div
-                      key={event._id}
-                      className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0"
-                    >
-                      <div className="h-40 sm:h-48 bg-slate-200 relative flex flex-col justify-end">
+                  ))}
+                </div>
+              );
+            })()
+          ) : (
+            // Calendar View for Events
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
+              <Calendar
+                onClickDay={(date) => {
+                  const eventsForDate = filterEventsByDateRange(events, eventDateRange).filter((ev) => {
+                    const evDate = new Date(ev.date);
+                    return (
+                      evDate.getFullYear() === date.getFullYear() &&
+                      evDate.getMonth() === date.getMonth() &&
+                      evDate.getDate() === date.getDate()
+                    );
+                  });
+                  if (eventsForDate.length > 0) {
+                    setEventCalendarDate(date);
+                    setCalendarEvents(eventsForDate);
+                    setEventModalOpen(true);
+                  }
+                }}
+                tileContent={({ date, view }) => {
+                  if (view === 'month') {
+                    const eventsForDate = filterEventsByDateRange(events, eventDateRange).filter((ev) => {
+                      const evDate = new Date(ev.date);
+                      return (
+                        evDate.getFullYear() === date.getFullYear() &&
+                        evDate.getMonth() === date.getMonth() &&
+                        evDate.getDate() === date.getDate()
+                      );
+                    });
+                    const hasEvents = eventsForDate.length > 0;
+                    const dotColor = hasEvents ? 'bg-blue-600' : 'bg-transparent';
+                    return (
+                      <div className="relative group flex flex-col items-center justify-center w-full h-full">
+                        <div className={`mt-1 w-2 h-2 rounded-full ${dotColor}`} />
+                        {/* Tooltip only for event dates */}
+                        {hasEvents && (
+                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 bg-slate-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-150 pointer-events-none whitespace-nowrap z-20 min-w-max">
+                            <div className="text-center">
+                              <div className="font-medium text-blue-200 mb-0.5">{eventsForDate.length} event{eventsForDate.length > 1 ? 's' : ''}</div>
+                            </div>
+                            {/* Arrow */}
+                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-3 border-r-3 border-t-3 border-transparent border-t-slate-900"></div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+                  return null;
+                }}
+              />
+              <div className="mt-4">
+                <span className="text-xs text-slate-500">
+                  Click on a date to see events for that day.
+                </span>
+              </div>
+              {/* Modal for events on selected date */}
+              <ReactModal
+                isOpen={eventModalOpen && calendarEvents.length > 0}
+                onRequestClose={() => { setEventModalOpen(false); setCalendarEvents([]); }}
+                ariaHideApp={false}
+                className="fixed inset-0 flex items-center justify-center z-50 outline-none"
+                overlayClassName="fixed inset-0 bg-black bg-opacity-40 z-40"
+              >
+                <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md relative">
+                  <button
+                    className="absolute top-2 right-2 text-slate-400 hover:text-red-500 text-xl font-bold"
+                    onClick={() => { setEventModalOpen(false); setCalendarEvents([]); }}
+                    aria-label="Close"
+                  >
+                    &times;
+                  </button>
+                  <h2 className="text-lg font-bold text-slate-800 mb-4">Events for {eventCalendarDate && eventCalendarDate.toLocaleDateString()}</h2>
+                  {calendarEvents.map((event) => (
+                    <div key={event._id} className="flex items-center gap-3 mb-4 p-2 rounded-lg border hover:shadow">
+                      {event.imageUrl && (
                         <img
                           src={event.imageUrl}
                           alt={event.name}
-                          className="w-full h-full object-cover"
+                          className="w-12 h-12 object-cover rounded-lg border"
                         />
-                        <div className="w-full flex justify-end pb-2 pr-2 absolute bottom-0 right-0">
-                          <span className="bg-blue-600 text-white px-2 py-1 rounded-full text-xs font-medium mb-1">
-                            {event.category}
-                          </span>
-                        </div>
+                      )}
+                      <div className="flex-1">
+                        <div className="font-semibold text-slate-800 text-xs sm:text-sm">{event.name}</div>
+                        <div className="text-xs text-slate-600">Time: {formatTimeTo12Hour(event.time)}</div>
+                        <div className="text-xs text-slate-600">Venue: {event.venue}</div>
                       </div>
-                      <div className="p-4 sm:p-6">
-                        <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
-                          {event.name}
-                        </h3>
-                        {/* Fixed height for description + Read More for perfect alignment */}
-                        <div
-                          style={{
-                            minHeight: 64,
-                            maxHeight: 64,
-                            overflow: "hidden",
-                            marginBottom: 24,
-                          }}
-                        >
-                          <p
-                            className={`text-slate-600 text-xs sm:text-sm ${
-                              !expanded && isLong ? "line-clamp-2" : ""
-                            }`}
-                          >
-                            {event.description}
-                          </p>
-                          {isLong ? (
-                            <button
-                              className="text-blue-600 text-xs font-medium focus:outline-none mt-1"
-                              onClick={() =>
-                                setExpandedEvents((prev) => ({
-                                  ...prev,
-                                  [event._id]: !prev[event._id],
-                                }))
-                              }
-                            >
-                              {expanded ? "Show Less" : "Read More"}
-                            </button>
-                          ) : (
-                            <div
-                              style={{ height: 24 }}
-                              aria-hidden="true"
-                            ></div>
-                          )}
-                        </div>
-                        {/* Date and Venue always perfectly aligned and further down */}
-                        <div className="space-y-1 sm:space-y-2 mb-2 sm:mb-4 pt-2">
-                          <div className="flex items-center text-xs sm:text-sm text-slate-600">
-                            <span className="mr-2">📅</span>
-                            {event.date} at {formatTimeTo12Hour(event.time)}
-                          </div>
-                          <div className="flex items-center text-xs sm:text-sm text-slate-600">
-                            <span className="mr-2">📍</span>
-                            {event.venue}
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-base sm:text-lg text-slate-800">
-                            {typeof event.ticketPrice === "number"
-                              ? `$${event.ticketPrice}`
-                              : ""}
-                          </span>
-                          <button
-                            onClick={() =>
-                              (window.location.href = `/event/${event._id}`)
-                            }
-                            className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
-                          >
-                            Book Now
-                          </button>
-                        </div>
-                      </div>
+                      <button
+                        onClick={() => { window.location.href = `/event/${event._id}`; }}
+                        className="bg-blue-600 text-white px-2 py-1 rounded-lg hover:bg-blue-700 transition-colors text-xs font-medium"
+                      >
+                        View Details
+                      </button>
                     </div>
-                  );
-                });
-              })()}
+                  ))}
+                </div>
+              </ReactModal>
             </div>
           )}
         </div>
