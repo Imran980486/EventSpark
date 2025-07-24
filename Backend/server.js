@@ -11,11 +11,8 @@ const PORT = process.env.PORT || 8080;
 
 // MongoDB Connection
 mongoose
-  .connect(process.env.MONGODB_URI || "mongodb://localhost:27017/eventspark-dev", {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
-  .then(() => console.log(" Connected to MongoDB"))
+  .connect(process.env.MONGO_URI || "mongodb://localhost:27017/eventspark-dev")
+  .then(() => console.log("✅ Connected to MongoDB"))
   .catch((err) => console.error("❌ MongoDB connection error:", err));
 
 // Middleware
