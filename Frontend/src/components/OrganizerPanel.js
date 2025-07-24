@@ -171,205 +171,212 @@ const OrganizerPanel = ({ user }) => {
   };
 
   return (
-    <div className="space-y-6 w-full px-0" style={{ maxWidth: "100%" }}>
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 sm:mb-8 gap-2 sm:gap-0">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-1 sm:mb-2">
-            Event Management
-          </h1>
-          <p className="text-slate-600 text-sm sm:text-base">
-            Create and manage your events
-          </p>
+    <>
+      <div className="space-y-6 w-full px-0" style={{ maxWidth: "100%" }}>
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 sm:mb-8 gap-2 sm:gap-0">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-1 sm:mb-2">
+              Event Management
+            </h1>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Create and manage your events
+            </p>
+          </div>
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="mt-2 sm:mt-0 bg-blue-600 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2 text-xs sm:text-sm"
+          >
+            <span>+</span>
+            <span>Add Event</span>
+          </button>
+          <AddEventModal
+            isOpen={showAddModal}
+            onClose={() => setShowAddModal(false)}
+            onSubmit={handleAddEvent}
+          />
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="mt-2 sm:mt-0 bg-blue-600 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2 text-xs sm:text-sm"
-        >
-          <span>+</span>
-          <span>Add Event</span>
-        </button>
-        <AddEventModal
-          isOpen={showAddModal}
-          onClose={() => setShowAddModal(false)}
-          onSubmit={handleAddEvent}
-        />
-      </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
-          <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
-            Total Events
-          </p>
-          <p className="text-xl sm:text-2xl font-bold text-slate-800">
-            {loading ? "..." : totalEvents}
-          </p>
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
+            <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
+              Total Events
+            </p>
+            <p className="text-xl sm:text-2xl font-bold text-slate-800">
+              {loading ? "..." : totalEvents}
+            </p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
+            <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
+              Active Events
+            </p>
+            <p className="text-xl sm:text-2xl font-bold text-slate-800">
+              {loading ? "..." : activeEvents}
+            </p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
+            <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
+              Total Revenue
+            </p>
+            <p className="text-xl sm:text-2xl font-bold text-slate-800">
+              {loading ? "..." : `$${totalRevenue.toLocaleString()}`}
+            </p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
+            <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
+              Total Attendees
+            </p>
+            <p className="text-xl sm:text-2xl font-bold text-slate-800">
+              {loading ? "..." : totalAttendees}
+            </p>
+          </div>
         </div>
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
-          <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
-            Active Events
-          </p>
-          <p className="text-xl sm:text-2xl font-bold text-slate-800">
-            {loading ? "..." : activeEvents}
-          </p>
-        </div>
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
-          <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
-            Total Revenue
-          </p>
-          <p className="text-xl sm:text-2xl font-bold text-slate-800">
-            {loading ? "..." : `$${totalRevenue.toLocaleString()}`}
-          </p>
-        </div>
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 min-w-0">
-          <p className="text-xs sm:text-sm font-medium text-slate-600 mb-1">
-            Total Attendees
-          </p>
-          <p className="text-xl sm:text-2xl font-bold text-slate-800">
-            {loading ? "..." : totalAttendees}
-          </p>
-        </div>
-      </div>
 
-      {/* Events Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200">
-          <h2 className="text-lg sm:text-xl font-semibold text-slate-800">
-            Your Events
-          </h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs sm:text-sm">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                  Event
-                </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                  Date & Time
-                </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                  Venue
-                </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                  Status
-                </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                  Ticket Price
-                </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                  Sold/Available
-                </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                  Revenue
-                </th>
-                <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-slate-200">
-              {events.map((event) => (
-                <tr
-                  key={event.id}
-                  className="hover:bg-slate-50 transition-colors"
-                >
-                  <td className="px-4 sm:px-6 py-3 whitespace-normal">
-                    <div>
-                      <div className="font-medium text-slate-800">
-                        {event.name}
-                      </div>
-                      <div className="text-slate-500">{event.category}</div>
-                    </div>
-                  </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-normal">
-                    <div className="text-slate-800">{event.date}</div>
-                    <div className="text-slate-500">{event.time}</div>
-                  </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
-                    {event.venue}
-                  </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-normal">
-                    <span
-                      className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
-                        event.status
-                      )}`}
-                    >
-                      {(() => {
-                        if (!event.date) return "-";
-                        const eventDateTime = new Date(
-                          `${event.date}T${event.time || "00:00"}`
-                        );
-                        return eventDateTime > now ? "Upcoming" : "-";
-                      })()}
-                    </span>
-                  </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
-                    <div className="font-medium">${event.ticketPrice || 0}</div>
-                    {event.dynamicPricing?.enabled && (
-                      <div className="text-xs text-slate-500">
-                        Dynamic pricing enabled
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
-                    {event.soldTickets || 0}/
-                    {event.totalSeats || event.capacity || 0}
-                  </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium text-slate-800">
-                    ${(event.revenue || 0).toLocaleString()}
-                  </td>
-                  <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium">
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={() => handleEditEvent(event)}
-                        className="text-blue-600 hover:text-blue-900 transition-colors text-xs sm:text-sm"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteEvent(event)}
-                        className="text-red-600 hover:text-red-900 transition-colors text-xs sm:text-sm"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
+        {/* Events Table */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200">
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200">
+            <h2 className="text-lg sm:text-xl font-semibold text-slate-800">
+              Your Events
+            </h2>
+          </div>
+          <div>
+            <table className="w-full text-xs sm:text-sm">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                    Event
+                  </th>
+                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                    Date & Time
+                  </th>
+                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                    Venue
+                  </th>
+                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                    Status
+                  </th>
+                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                    Ticket Price
+                  </th>
+                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                    Sold/Available
+                  </th>
+                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                    Revenue
+                  </th>
+                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                    Actions
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="bg-white divide-y divide-slate-200">
+                {events.map((event) => (
+                  <tr
+                    key={event.id}
+                    className="event-card hover:bg-slate-50 transition-colors cursor-pointer"
+                    onClick={() =>
+                      (window.location.href = `/organizer/event/${event._id}`)
+                    }
+                  >
+                    <td className="px-4 sm:px-6 py-3 whitespace-normal">
+                      <div>
+                        <div className="font-medium text-slate-800">
+                          {event.name}
+                        </div>
+                        <div className="text-slate-500">{event.category}</div>
+                      </div>
+                    </td>
+                    <td className="px-4 sm:px-6 py-3 whitespace-normal">
+                      <div className="text-slate-800">{event.date}</div>
+                      <div className="text-slate-500">{event.time}</div>
+                    </td>
+                    <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
+                      {event.venue}
+                    </td>
+                    <td className="px-4 sm:px-6 py-3 whitespace-normal">
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
+                          event.status
+                        )}`}
+                      >
+                        {(() => {
+                          if (!event.date) return "-";
+                          const eventDateTime = new Date(
+                            `${event.date}T${event.time || "00:00"}`
+                          );
+                          return eventDateTime > now ? "Upcoming" : "-";
+                        })()}
+                      </span>
+                    </td>
+                    <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
+                      <div className="font-medium">
+                        ${event.ticketPrice || 0}
+                      </div>
+                      {event.dynamicPricing?.enabled && (
+                        <div className="text-xs text-slate-500">
+                          Dynamic pricing enabled
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
+                      {event.soldTickets || 0}/
+                      {event.totalSeats || event.capacity || 0}
+                    </td>
+                    <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium text-slate-800">
+                      ${(event.revenue || 0).toLocaleString()}
+                    </td>
+                    <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium">
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => handleEditEvent(event)}
+                          className="text-blue-600 hover:text-blue-900 transition-colors text-xs sm:text-sm"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDeleteEvent(event)}
+                          className="text-red-600 hover:text-red-900 transition-colors text-xs sm:text-sm"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
+
+        {/* Modals */}
+        {showAddModal && (
+          <AddEventModal
+            isOpen={showAddModal}
+            onClose={() => setShowAddModal(false)}
+            onSubmit={handleAddEvent}
+          />
+        )}
+
+        {showEditModal && selectedEvent && (
+          <EditEventModal
+            isOpen={showEditModal}
+            onClose={() => setShowEditModal(false)}
+            event={selectedEvent}
+            onSubmit={handleEditEventSubmit}
+          />
+        )}
+
+        {showDeleteModal && selectedEvent && (
+          <DeleteEventModal
+            isOpen={showDeleteModal}
+            onClose={() => setShowDeleteModal(false)}
+            event={selectedEvent}
+            onConfirm={handleDeleteEventConfirm}
+          />
+        )}
       </div>
-
-      {/* Modals */}
-      {showAddModal && (
-        <AddEventModal
-          isOpen={showAddModal}
-          onClose={() => setShowAddModal(false)}
-          onSubmit={handleAddEvent}
-        />
-      )}
-
-      {showEditModal && selectedEvent && (
-        <EditEventModal
-          isOpen={showEditModal}
-          onClose={() => setShowEditModal(false)}
-          event={selectedEvent}
-          onSubmit={handleEditEventSubmit}
-        />
-      )}
-
-      {showDeleteModal && selectedEvent && (
-        <DeleteEventModal
-          isOpen={showDeleteModal}
-          onClose={() => setShowDeleteModal(false)}
-          event={selectedEvent}
-          onConfirm={handleDeleteEventConfirm}
-        />
-      )}
-    </div>
+    </>
   );
 };
 

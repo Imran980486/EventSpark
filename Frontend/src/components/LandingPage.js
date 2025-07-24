@@ -4,6 +4,7 @@ import OrganizerPanel from "./OrganizerPanel";
 import UserDashboard from "./UserDashboard";
 import Logo from "./Logo";
 import { useNavigate } from "react-router-dom";
+import Footer from "./Footer";
 
 const LandingPage = ({
   userRole = "user",
@@ -41,7 +42,7 @@ const LandingPage = ({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 to-blue-50">
       {/* Header */}
       <header className="bg-white shadow-sm border-b border-slate-200 w-full">
         <div className="w-full md:max-w-7xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8">
@@ -57,16 +58,26 @@ const LandingPage = ({
                 {/* Username bold, bigger, and profile image thumbnail */}
                 <button
                   className="flex items-center gap-2 focus:outline-none group"
-                  onClick={() => navigate('/profile')}
+                  onClick={() => navigate("/profile")}
                   title="View Profile"
-                  style={{ background: 'none', border: 'none', padding: 0 }}
+                  style={{ background: "none", border: "none", padding: 0 }}
                 >
-                  <span className="text-base sm:text-lg font-bold text-slate-800 group-hover:underline">{userName}</span>
+                  <span className="text-base sm:text-lg font-bold text-slate-800 group-hover:underline">
+                    {userName}
+                  </span>
                   <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden border border-slate-300">
                     {user?.profilePic ? (
-                      <img src={user.profilePic} alt="Profile" className="w-full h-full object-cover" />
+                      <img
+                        src={user.profilePic}
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                      />
                     ) : (
-                      <svg className="w-6 h-6 text-slate-400" fill="currentColor" viewBox="0 0 24 24">
+                      <svg
+                        className="w-6 h-6 text-slate-400"
+                        fill="currentColor"
+                        viewBox="0 0 24 24"
+                      >
                         <path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z" />
                       </svg>
                     )}
@@ -92,7 +103,7 @@ const LandingPage = ({
       </header>
 
       {/* Main Content */}
-      <main className="w-full md:max-w-7xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
+      <main className="flex-1 w-full md:max-w-7xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -101,6 +112,7 @@ const LandingPage = ({
           renderRoleBasedView()
         )}
       </main>
+      <Footer />
     </div>
   );
 };
