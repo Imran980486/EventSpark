@@ -9,7 +9,7 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #18181b 0%, #23272f 100%);
   min-height: 100vh;
 }
 
@@ -20,4 +20,21 @@ code {
 
 * {
   box-sizing: border-box;
+}
+
+/* Subtle 3D hover effect for event cards and table rows */
+.event-card {
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform, box-shadow;
+}
+.event-card:hover {
+  transform: perspective(600px) translateY(-2px) scale(1.0125);
+  box-shadow: 0 4px 12px 0 rgba(37, 99, 235, 0.08),
+    0 1px 3px 0 rgba(0, 0, 0, 0.04);
+  z-index: 1;
+}
+/* Prevent table overflow on hover */
+table {
+  overflow-x: visible !important;
 }
