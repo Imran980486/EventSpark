@@ -24,15 +24,21 @@ code {
 
 /* Subtle 3D hover effect for event cards and table rows */
 .event-card {
-  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.12s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform, box-shadow;
 }
 .event-card:hover {
-  transform: perspective(600px) translateY(-2px) scale(1.0125);
-  box-shadow: 0 4px 12px 0 rgba(37, 99, 235, 0.08),
-    0 1px 3px 0 rgba(0, 0, 0, 0.04);
+  transform: perspective(400px) translateY(-1px) scale(1.007);
+  box-shadow: 0 2px 6px 0 rgba(37, 99, 235, 0.06),
+    0 1px 2px 0 rgba(0, 0, 0, 0.03);
   z-index: 1;
+}
+/* Subtle background color for table row hover in admin/organizer list view */
+tr.event-card:hover {
+  background-color: #f1f5f9 !important;
+  box-shadow: none;
+  transform: none;
 }
 /* Prevent table overflow on hover */
 table {

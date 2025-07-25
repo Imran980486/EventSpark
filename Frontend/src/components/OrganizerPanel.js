@@ -7,9 +7,13 @@ import {
   createEvent,
   updateEvent,
   deleteEvent,
+  fetchOrganizerEvents,
 } from "../api/events";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { FaSearch } from "react-icons/fa";
+import Calendar from "react-calendar";
+import "react-calendar/dist/Calendar.css";
 
 const OrganizerPanel = ({ user }) => {
   const [showAddModal, setShowAddModal] = useState(false);
@@ -18,11 +22,15 @@ const OrganizerPanel = ({ user }) => {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [eventView, setEventView] = useState("list");
+  const [eventSearch, setEventSearch] = useState("");
+  const [calendarDateRange, setCalendarDateRange] = useState([null, null]);
+  const [calendarEvents, setCalendarEvents] = useState([]);
 
   useEffect(() => {
     if (!user?._id) return;
     setLoading(true);
-    fetch(`${process.env.REACT_APP_API_URL}/api/events/organizer/${user._id}`)
+    fetchOrganizerEvents(user._id)
       .then((res) => res.json())
       .then((data) => {
         if (data.success) setEvents(data.events);
@@ -37,7 +45,7 @@ const OrganizerPanel = ({ user }) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchEvents();
+      const data = await fetchOrganizerEvents(user._id);
       setEvents(data);
     } catch (err) {
       setError("Failed to load events");
@@ -55,7 +63,7 @@ const OrganizerPanel = ({ user }) => {
       await createEvent(formData);
       setShowAddModal(false);
       loadEvents();
-      toast.success("Event created successfully!");
+      toast.info("Event is waiting for admin approval.");
     } catch (err) {
       toast.error("Failed to create event");
     }
@@ -170,6 +178,20 @@ const OrganizerPanel = ({ user }) => {
     }
   };
 
+  // Filter events for search
+  const filteredEvents = events.filter((ev) => {
+    const search = eventSearch.toLowerCase();
+    return (
+      ev.name?.toLowerCase().includes(search) ||
+      ev.description?.toLowerCase().includes(search) ||
+      ev.venue?.toLowerCase().includes(search) ||
+      (ev.organizer?.name?.toLowerCase() || "").includes(search) ||
+      (ev.organizer?.email?.toLowerCase() || "").includes(search) ||
+      (ev.createdBy?.name?.toLowerCase() || "").includes(search) ||
+      (ev.createdBy?.email?.toLowerCase() || "").includes(search)
+    );
+  });
+
   return (
     <>
       <div className="space-y-6 w-full px-0" style={{ maxWidth: "100%" }}>
@@ -234,120 +256,331 @@ const OrganizerPanel = ({ user }) => {
         </div>
 
         {/* Events Table */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200">
-          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200">
-            <h2 className="text-lg sm:text-xl font-semibold text-slate-800">
-              Your Events
-            </h2>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+          <div className="flex gap-2">
+            <button
+              className={`px-4 py-2 rounded-l-lg border border-blue-500 text-sm font-medium focus:outline-none transition-colors duration-150 ${
+                eventView === "grid"
+                  ? "bg-blue-500 text-white"
+                  : "bg-white text-blue-500 hover:bg-blue-50"
+              }`}
+              onClick={() => setEventView("grid")}
+            >
+              Grid View
+            </button>
+            <button
+              className={`px-4 py-2 border-t border-b border-blue-500 text-sm font-medium focus:outline-none transition-colors duration-150 ${
+                eventView === "list"
+                  ? "bg-blue-500 text-white"
+                  : "bg-white text-blue-500 hover:bg-blue-50"
+              }`}
+              onClick={() => setEventView("list")}
+            >
+              List View
+            </button>
+            <button
+              className={`px-4 py-2 rounded-r-lg border border-blue-500 text-sm font-medium focus:outline-none transition-colors duration-150 ${
+                eventView === "calendar"
+                  ? "bg-blue-500 text-white"
+                  : "bg-white text-blue-500 hover:bg-blue-50"
+              }`}
+              onClick={() => setEventView("calendar")}
+            >
+              Calendar View
+            </button>
           </div>
-          <div>
-            <table className="w-full text-xs sm:text-sm">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                    Event
-                  </th>
-                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                    Date & Time
-                  </th>
-                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                    Venue
-                  </th>
-                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                    Status
-                  </th>
-                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                    Ticket Price
-                  </th>
-                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                    Sold/Available
-                  </th>
-                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                    Revenue
-                  </th>
-                  <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-slate-200">
-                {events.map((event) => (
-                  <tr
-                    key={event.id}
-                    className="event-card hover:bg-slate-50 transition-colors cursor-pointer"
-                    onClick={() =>
-                      (window.location.href = `/organizer/event/${event._id}`)
-                    }
-                  >
-                    <td className="px-4 sm:px-6 py-3 whitespace-normal">
-                      <div>
-                        <div className="font-medium text-slate-800">
-                          {event.name}
-                        </div>
-                        <div className="text-slate-500">{event.category}</div>
-                      </div>
-                    </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-normal">
-                      <div className="text-slate-800">{event.date}</div>
-                      <div className="text-slate-500">{event.time}</div>
-                    </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
-                      {event.venue}
-                    </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-normal">
-                      <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
-                          event.status
-                        )}`}
-                      >
-                        {(() => {
-                          if (!event.date) return "-";
-                          const eventDateTime = new Date(
-                            `${event.date}T${event.time || "00:00"}`
-                          );
-                          return eventDateTime > now ? "Upcoming" : "-";
-                        })()}
-                      </span>
-                    </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
-                      <div className="font-medium">
-                        ${event.ticketPrice || 0}
-                      </div>
-                      {event.dynamicPricing?.enabled && (
-                        <div className="text-xs text-slate-500">
-                          Dynamic pricing enabled
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
-                      {event.soldTickets || 0}/
-                      {event.totalSeats || event.capacity || 0}
-                    </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium text-slate-800">
-                      ${(event.revenue || 0).toLocaleString()}
-                    </td>
-                    <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium">
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={() => handleEditEvent(event)}
-                          className="text-blue-600 hover:text-blue-900 transition-colors text-xs sm:text-sm"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDeleteEvent(event)}
-                          className="text-red-600 hover:text-red-900 transition-colors text-xs sm:text-sm"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="relative w-full md:w-72 max-w-xs ml-auto flex-shrink-0 mt-2 md:mt-0">
+            <input
+              type="text"
+              value={eventSearch}
+              onChange={(e) => setEventSearch(e.target.value)}
+              placeholder="Search events, details, organizer..."
+              className="w-full px-4 py-2 border border-blue-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm pl-10"
+            />
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none">
+              <FaSearch />
+            </span>
           </div>
         </div>
+        {/* Render based on eventView */}
+        {eventView === "grid" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
+            {filteredEvents.map((event) => (
+              <div
+                key={event._id}
+                className="event-card bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0 cursor-pointer flex flex-col"
+                onClick={() =>
+                  (window.location.href = `/organizer/event/${event._id}`)
+                }
+              >
+                <div className="h-40 sm:h-48 w-full bg-slate-200 relative flex flex-col justify-end">
+                  <img
+                    src={event.imageUrl}
+                    alt={event.name}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute top-4 left-4">
+                    <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-medium">
+                      {event.category}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex-1 p-4 flex flex-col justify-between">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
+                      {event.name}
+                      {event.status !== "approved" && (
+                        <span className="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold align-middle">
+                          Pending
+                        </span>
+                      )}
+                    </h3>
+                    <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-2">
+                      <span className="mr-2">📅</span>
+                      {event.date} at {event.time}
+                    </div>
+                    <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-2">
+                      <span className="mr-2">📍</span>
+                      {event.venue}
+                    </div>
+                    <div className="text-slate-600 text-xs sm:text-sm mb-2 line-clamp-2">
+                      {event.description}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between mt-2">
+                    <span className="text-base sm:text-lg text-slate-800">
+                      {typeof event.ticketPrice === "number"
+                        ? `$${event.ticketPrice}`
+                        : ""}
+                    </span>
+                    <span className="text-xs text-slate-600">
+                      {event.soldTickets || 0}/{event.totalSeats || 0} sold
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-2">
+                    <button
+                      className="text-blue-600 hover:text-blue-900 transition-colors text-xs sm:text-sm font-medium"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEditEvent(event);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="text-red-600 hover:text-red-900 transition-colors text-xs sm:text-sm font-medium"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteEvent(event);
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {eventView === "list" && (
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200">
+              <h2 className="text-lg sm:text-xl font-semibold text-slate-800">
+                Your Events
+              </h2>
+            </div>
+            <div>
+              <table className="w-full text-xs sm:text-sm">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                      Event
+                    </th>
+                    <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                      Date & Time
+                    </th>
+                    <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                      Venue
+                    </th>
+                    <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                      Status
+                    </th>
+                    <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                      Ticket Price
+                    </th>
+                    <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                      Sold/Available
+                    </th>
+                    <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                      Revenue
+                    </th>
+                    <th className="px-4 sm:px-6 py-2 sm:py-3 text-left font-medium text-slate-500 uppercase tracking-wider whitespace-normal">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-slate-200">
+                  {filteredEvents.map((event) => (
+                    <tr
+                      key={event.id}
+                      className="event-card hover:bg-slate-100 transition-colors cursor-pointer"
+                      onClick={() =>
+                        (window.location.href = `/organizer/event/${event._id}`)
+                      }
+                    >
+                      <td className="px-4 sm:px-6 py-3 whitespace-normal">
+                        <div>
+                          <div className="font-medium text-slate-800">
+                            {event.name}
+                          </div>
+                          <div className="text-slate-500">{event.category}</div>
+                        </div>
+                      </td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-normal">
+                        <div className="text-slate-800">{event.date}</div>
+                        <div className="text-slate-500">{event.time}</div>
+                      </td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
+                        {event.venue}
+                      </td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-normal">
+                        {event.status === "approved" ? (
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                            Approved
+                          </span>
+                        ) : (
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                            Pending
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
+                        <div className="font-medium">
+                          ${event.ticketPrice || 0}
+                        </div>
+                        {event.dynamicPricing?.enabled && (
+                          <div className="text-xs text-slate-500">
+                            Dynamic pricing enabled
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
+                        {event.soldTickets || 0}/
+                        {event.totalSeats || event.capacity || 0}
+                      </td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium text-slate-800">
+                        ${(event.revenue || 0).toLocaleString()}
+                      </td>
+                      <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium">
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEditEvent(event);
+                            }}
+                            className="text-blue-600 hover:text-blue-900 transition-colors text-xs sm:text-sm"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteEvent(event);
+                            }}
+                            className="text-red-600 hover:text-red-900 transition-colors text-xs sm:text-sm"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+        {eventView === "calendar" && (
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
+            <Calendar
+              onClickDay={(date) => {
+                const eventsForDate = filteredEvents.filter((ev) => {
+                  const evDate = new Date(ev.date);
+                  return (
+                    evDate.getFullYear() === date.getFullYear() &&
+                    evDate.getMonth() === date.getMonth() &&
+                    evDate.getDate() === date.getDate()
+                  );
+                });
+                if (eventsForDate.length > 0) {
+                  setCalendarDateRange([date, date]);
+                  setCalendarEvents(eventsForDate);
+                }
+              }}
+              value={calendarDateRange[0]}
+              tileContent={({ date, view }) => {
+                if (view === "month") {
+                  const eventsForDate = filteredEvents.filter((ev) => {
+                    const evDate = new Date(ev.date);
+                    return (
+                      evDate.getFullYear() === date.getFullYear() &&
+                      evDate.getMonth() === date.getMonth() &&
+                      evDate.getDate() === date.getDate()
+                    );
+                  });
+                  const hasEvents = eventsForDate.length > 0;
+                  const dotColor = hasEvents ? "bg-blue-600" : "bg-transparent";
+                  return (
+                    <div className="relative group flex flex-col items-center justify-center w-full h-full">
+                      <div
+                        className={`mt-1 w-2 h-2 rounded-full ${dotColor}`}
+                      />
+                      {hasEvents && (
+                        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 bg-slate-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-150 pointer-events-none whitespace-nowrap z-20 min-w-max">
+                          <div className="text-center">
+                            <div className="font-medium text-blue-200 mb-0.5">
+                              {eventsForDate.length} event
+                              {eventsForDate.length > 1 ? "s" : ""}
+                            </div>
+                          </div>
+                          <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-3 border-r-3 border-t-3 border-transparent border-t-slate-900"></div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+                return null;
+              }}
+            />
+            {/* Show events for selected date below calendar */}
+            {calendarEvents.length > 0 && (
+              <div className="mt-4">
+                <h3 className="text-lg font-semibold mb-2">
+                  Events on {calendarDateRange[0]?.toLocaleDateString()}
+                </h3>
+                <ul className="space-y-2">
+                  {calendarEvents.map((ev) => (
+                    <li
+                      key={ev._id}
+                      className="event-card bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow min-w-0 cursor-pointer p-4"
+                      onClick={() =>
+                        (window.location.href = `/organizer/event/${ev._id}`)
+                      }
+                    >
+                      <div className="font-semibold text-slate-800">
+                        {ev.name}
+                      </div>
+                      <div className="text-xs text-slate-600">{ev.venue}</div>
+                      <div className="text-xs text-slate-600">
+                        {ev.date} at {ev.time}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Modals */}
         {showAddModal && (

@@ -8,7 +8,7 @@ const getAuthHeader = () => {
 };
 
 export const fetchEvents = async () => {
-  const res = await axios.get(`${API_URL}/api/events`, {
+  const res = await axios.get(`${API_URL}/api/events?status=approved`, {
     headers: getAuthHeader(),
   });
   return res.data.data.events;
@@ -79,4 +79,14 @@ export const deleteEvent = async (id) => {
     headers: getAuthHeader(),
   });
   return res.data;
+};
+
+export const fetchOrganizerEvents = async (organizerId) => {
+  const res = await axios.get(
+    `${API_URL}/api/events/organizer/${organizerId}`,
+    {
+      headers: getAuthHeader(),
+    }
+  );
+  return res.data.events || res.data.data?.events || [];
 };
