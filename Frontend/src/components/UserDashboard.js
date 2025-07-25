@@ -193,21 +193,23 @@ const UserDashboard = () => {
       </div>
 
       {/* Categories */}
-      <div className="w-full flex flex-wrap gap-2 justify-center mb-8">
-        {categories.map((category) => (
-          <button
-            key={category}
-            onClick={() => setSelectedCategory(category)}
-            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors duration-150 shadow-sm border focus:outline-none ${
-              selectedCategory === category
-                ? "bg-blue-600 text-white border-blue-600"
-                : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-700"
-            }`}
-          >
-            {category}
-          </button>
-        ))}
-      </div>
+      {activeTab === "browse" && (
+        <div className="w-full flex flex-wrap gap-2 justify-center mb-8">
+          {categories.map((category) => (
+            <button
+              key={category}
+              onClick={() => setSelectedCategory(category)}
+              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors duration-150 shadow-sm border focus:outline-none ${
+                selectedCategory === category
+                  ? "bg-blue-600 text-white border-blue-600"
+                  : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-700"
+              }`}
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Browse Events Tab */}
       {activeTab === "browse" && (
@@ -675,99 +677,97 @@ const UserDashboard = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
-                {bookings
-                  .filter((booking) => booking.eventId?.status === "approved")
-                  .map((booking) => {
-                    const event = booking.eventId || {};
-                    const description =
-                      event.description || eventDescriptions[event._id] || "";
-                    const isLong = description && description.length > 120;
-                    const expanded = expandedEvents[event._id] || false;
-                    return (
-                      <div
-                        key={booking._id}
-                        className="event-card bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0"
-                      >
-                        <div className="h-40 sm:h-48 bg-slate-200 relative flex flex-col justify-end">
-                          {event.imageUrl && (
-                            <img
-                              src={event.imageUrl}
-                              alt={event.name}
-                              className="w-full h-full object-cover"
-                            />
-                          )}
-                          <div className="w-full flex justify-end pb-2 pr-2 absolute bottom-0 right-0">
-                            <span className="bg-blue-600 text-white px-2 py-1 rounded-full text-xs font-medium mb-1">
-                              {event.category}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="p-4 flex flex-col">
-                          <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
-                            {event.name}
-                          </h3>
-                          <div
-                            style={{
-                              minHeight: 64,
-                              maxHeight: 64,
-                              overflow: "hidden",
-                              marginBottom: 24,
-                            }}
-                          >
-                            <p
-                              className={`text-slate-600 text-xs sm:text-sm ${
-                                !expanded && isLong ? "line-clamp-2" : ""
-                              }`}
-                            >
-                              {description}
-                            </p>
-                            {isLong ? (
-                              <button
-                                className="text-blue-600 text-xs font-medium focus:outline-none mt-1"
-                                onClick={() =>
-                                  setExpandedEvents((prev) => ({
-                                    ...prev,
-                                    [event._id]: !prev[event._id],
-                                  }))
-                                }
-                              >
-                                {expanded ? "Show Less" : "Read More"}
-                              </button>
-                            ) : (
-                              <div
-                                style={{ height: 24 }}
-                                aria-hidden="true"
-                              ></div>
-                            )}
-                          </div>
-                          <div className="flex items-center text-xs sm:text-sm text-slate-600">
-                            <span className="mr-2">📅</span>
-                            {event.date} at {formatTimeTo12Hour(event.time)}
-                          </div>
-                          <div className="flex items-center text-xs sm:text-sm text-slate-600">
-                            <span className="mr-2">📍</span>
-                            {event.venue}
-                          </div>
-                          <div className="flex items-center justify-between mt-4">
-                            <span className="text-base sm:text-lg text-slate-800">
-                              {typeof booking.ticketPrice === "number"
-                                ? `$${booking.ticketPrice}`
-                                : ""}
-                            </span>
-                            <button
-                              onClick={() => {
-                                setSelectedBooking(booking);
-                                setModalOpen(true);
-                              }}
-                              className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
-                            >
-                              View Ticket
-                            </button>
-                          </div>
+                {bookings.map((booking) => {
+                  const event = booking.eventId || {};
+                  const description =
+                    event.description || eventDescriptions[event._id] || "";
+                  const isLong = description && description.length > 120;
+                  const expanded = expandedEvents[event._id] || false;
+                  return (
+                    <div
+                      key={booking._id}
+                      className="event-card bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0"
+                    >
+                      <div className="h-40 sm:h-48 bg-slate-200 relative flex flex-col justify-end">
+                        {event.imageUrl && (
+                          <img
+                            src={event.imageUrl}
+                            alt={event.name}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                        <div className="w-full flex justify-end pb-2 pr-2 absolute bottom-0 right-0">
+                          <span className="bg-blue-600 text-white px-2 py-1 rounded-full text-xs font-medium mb-1">
+                            {event.category}
+                          </span>
                         </div>
                       </div>
-                    );
-                  })}
+                      <div className="p-4 flex flex-col">
+                        <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
+                          {event.name}
+                        </h3>
+                        <div
+                          style={{
+                            minHeight: 64,
+                            maxHeight: 64,
+                            overflow: "hidden",
+                            marginBottom: 24,
+                          }}
+                        >
+                          <p
+                            className={`text-slate-600 text-xs sm:text-sm ${
+                              !expanded && isLong ? "line-clamp-2" : ""
+                            }`}
+                          >
+                            {description}
+                          </p>
+                          {isLong ? (
+                            <button
+                              className="text-blue-600 text-xs font-medium focus:outline-none mt-1"
+                              onClick={() =>
+                                setExpandedEvents((prev) => ({
+                                  ...prev,
+                                  [event._id]: !prev[event._id],
+                                }))
+                              }
+                            >
+                              {expanded ? "Show Less" : "Read More"}
+                            </button>
+                          ) : (
+                            <div
+                              style={{ height: 24 }}
+                              aria-hidden="true"
+                            ></div>
+                          )}
+                        </div>
+                        <div className="flex items-center text-xs sm:text-sm text-slate-600">
+                          <span className="mr-2">📅</span>
+                          {event.date} at {formatTimeTo12Hour(event.time)}
+                        </div>
+                        <div className="flex items-center text-xs sm:text-sm text-slate-600">
+                          <span className="mr-2">📍</span>
+                          {event.venue}
+                        </div>
+                        <div className="flex items-center justify-between mt-4">
+                          <span className="text-base sm:text-lg text-slate-800">
+                            {typeof booking.ticketPrice === "number"
+                              ? `$${booking.ticketPrice}`
+                              : ""}
+                          </span>
+                          <button
+                            onClick={() => {
+                              setSelectedBooking(booking);
+                              setModalOpen(true);
+                            }}
+                            className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
+                          >
+                            View Ticket
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )
           ) : (

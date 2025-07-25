@@ -36,6 +36,7 @@ exports.createEvent = async (req, res, next) => {
       ...req.body,
       imageUrl,
       createdBy: req.user.id,
+      status: "pending", // Always set to pending on creation
     });
     res.status(201).json({ success: true, data: { event } });
   } catch (err) {
@@ -46,7 +47,7 @@ exports.createEvent = async (req, res, next) => {
 /* ─────────────  READ — list  ────────────────────────────────── */
 exports.getEvents = async (req, res, next) => {
   try {
-    const { category, search, date } = req.query;
+    const { category, search, date, status } = req.query;
     const q = {};
     if (category) q.category = category;
     if (date) q.date = date;
@@ -55,7 +56,7 @@ exports.getEvents = async (req, res, next) => {
         { name: { $regex: search, $options: "i" } },
         { description: { $regex: search, $options: "i" } },
       ];
-
+    if (status) q.status = status;
     // Role-based filtering
     if (req.user.role === "organizer") {
       q.createdBy = req.user.id;

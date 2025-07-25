@@ -7,6 +7,7 @@ import {
   createEvent,
   updateEvent,
   deleteEvent,
+  fetchOrganizerEvents,
 } from "../api/events";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -29,7 +30,7 @@ const OrganizerPanel = ({ user }) => {
   useEffect(() => {
     if (!user?._id) return;
     setLoading(true);
-    fetch(`${process.env.REACT_APP_API_URL}/api/events/organizer/${user._id}`)
+    fetchOrganizerEvents(user._id)
       .then((res) => res.json())
       .then((data) => {
         if (data.success) setEvents(data.events);
@@ -44,7 +45,7 @@ const OrganizerPanel = ({ user }) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchEvents();
+      const data = await fetchOrganizerEvents(user._id);
       setEvents(data);
     } catch (err) {
       setError("Failed to load events");
@@ -328,6 +329,11 @@ const OrganizerPanel = ({ user }) => {
                   <div>
                     <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
                       {event.name}
+                      {event.status !== "approved" && (
+                        <span className="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold align-middle">
+                          Pending
+                        </span>
+                      )}
                     </h3>
                     <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-2">
                       <span className="mr-2">📅</span>
@@ -438,19 +444,15 @@ const OrganizerPanel = ({ user }) => {
                         {event.venue}
                       </td>
                       <td className="px-4 sm:px-6 py-3 whitespace-normal">
-                        <span
-                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
-                            event.status
-                          )}`}
-                        >
-                          {(() => {
-                            if (!event.date) return "-";
-                            const eventDateTime = new Date(
-                              `${event.date}T${event.time || "00:00"}`
-                            );
-                            return eventDateTime > now ? "Upcoming" : "-";
-                          })()}
-                        </span>
+                        {event.status === "approved" ? (
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                            Approved
+                          </span>
+                        ) : (
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                            Pending
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 sm:px-6 py-3 whitespace-normal text-slate-800">
                         <div className="font-medium">
