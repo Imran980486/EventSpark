@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { fetchEvents } from "../api/events";
 import { getUserBookings } from "../api/bookings";
 import Calendar from "react-calendar";
@@ -12,6 +12,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import { FaRegCalendarAlt, FaSearch } from "react-icons/fa";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import SkeletonCard from "./SkeletonCard";
 
 // Helper to format time to 12-hour with AM/PM
 function formatTimeTo12Hour(time24) {
@@ -50,6 +51,89 @@ function parseDateString(dateString) {
   const [year, month, day] = dateString.split("-").map(Number);
   return new Date(year, month - 1, day); // month is 0-indexed in Date constructor
 }
+
+// Memoized EventCard component
+const EventCard = React.memo(({ event, expanded, onToggleExpand, onBookNow }) => {
+  const isLong = event.description && event.description.length > 120;
+  
+  return (
+    <div
+      className="event-card bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0 cursor-pointer flex flex-col"
+      onClick={() => (window.location.href = `/event/${event._id}`)}
+    >
+      <div className="h-40 sm:h-48 w-full bg-slate-200 relative flex flex-col justify-end">
+        <img
+          src={event.imageUrl}
+          alt={event.name}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute top-4 left-4">
+          <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-medium">
+            {event.category}
+          </span>
+        </div>
+      </div>
+      <div className="flex-1 p-4 flex flex-col justify-between">
+        <div>
+          <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
+            {event.name}
+          </h3>
+          <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-2">
+            <span className="mr-2">📅</span>
+            {event.date} at {formatTimeTo12Hour(event.time)}
+          </div>
+          <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-2">
+            <span className="mr-2">📍</span>
+            {event.venue}
+          </div>
+          <div
+            style={{
+              minHeight: 48,
+              maxHeight: 48,
+              overflow: "hidden",
+              marginBottom: 8,
+            }}
+          >
+            <p
+              className={`text-slate-600 text-xs sm:text-sm ${
+                !expanded && isLong ? "line-clamp-2" : ""
+              }`}
+            >
+              {event.description}
+            </p>
+            {isLong ? (
+              <button
+                className="text-blue-600 text-xs font-medium focus:outline-none mt-1"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleExpand(event._id);
+                }}
+              >
+                {expanded ? "Show Less" : "Read More"}
+              </button>
+            ) : (
+              <div style={{ height: 16 }} aria-hidden="true"></div>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center justify-between mt-2">
+          <span className="text-base sm:text-lg text-slate-800">
+            {typeof event.ticketPrice === "number" ? `$${event.ticketPrice}` : ""}
+          </span>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onBookNow(event._id);
+            }}
+            className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
+          >
+            Book Now
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+});
 
 const UserDashboard = () => {
   const location = useLocation();
@@ -175,7 +259,7 @@ const UserDashboard = () => {
   };
 
   // Cancel ticket function
-  const handleCancelTickets = async () => {
+  const handleCancelTickets = useCallback(async () => {
     if (selectedTicketsForCancellation.length === 0) return;
 
     setCancelling(true);
@@ -214,10 +298,10 @@ const UserDashboard = () => {
     } finally {
       setCancelling(false);
     }
-  };
+  }, [selectedTicketsForCancellation]);
 
   // Handle ticket selection for cancellation
-  const handleTicketSelection = (bookingId) => {
+  const handleTicketSelection = useCallback((bookingId) => {
     setSelectedTicketsForCancellation((prev) => {
       if (prev.includes(bookingId)) {
         return prev.filter((id) => id !== bookingId);
@@ -225,14 +309,14 @@ const UserDashboard = () => {
         return [...prev, bookingId];
       }
     });
-  };
+  }, []);
 
   // Open ticket selection modal
-  const openTicketSelectionModal = (eventGroup) => {
+  const openTicketSelectionModal = useCallback((eventGroup) => {
     setSelectedEventForCancellation(eventGroup);
     setSelectedTicketsForCancellation([]);
     setShowTicketSelectionModal(true);
-  };
+  }, []);
 
   // Update formatDateLabel to include the year
   const formatDateLabel = (dateStr) => {
@@ -246,10 +330,56 @@ const UserDashboard = () => {
     );
   };
 
-  // When mapping or filtering events for display (Browse Events, My Tickets, etc.), use:
-  const approvedEvents = events.filter((ev) => ev.status === "approved");
-  // Use approvedEvents instead of events in all user-facing lists.
-  // For bookings, filter out bookings where event.status !== 'approved'.
+  // Callback functions for EventCard
+  const handleToggleExpand = useCallback((eventId) => {
+    setExpandedEvents((prev) => ({
+      ...prev,
+      [eventId]: !prev[eventId],
+    }));
+  }, []);
+
+  const handleBookNow = useCallback((eventId) => {
+    window.location.href = `/event/${eventId}`;
+  }, []);
+
+  // Memoized approved events
+  const approvedEvents = useMemo(() => 
+    events.filter((ev) => ev.status === "approved"), 
+    [events]
+  );
+
+  // Memoized filtered events based on search, category, and date range
+  const filteredEvents = useMemo(() => {
+    return filterEventsByDateRange(approvedEvents, eventDateRange).filter(
+      (ev) =>
+        (selectedCategory === "All" || ev.category === selectedCategory) &&
+        (ev.name?.toLowerCase().includes(search.toLowerCase()) ||
+          ev.description?.toLowerCase().includes(search.toLowerCase()) ||
+          ev.venue?.toLowerCase().includes(search.toLowerCase()))
+    );
+  }, [approvedEvents, eventDateRange, selectedCategory, search]);
+
+  // Memoized active bookings (non-cancelled)
+  const activeBookings = useMemo(() => 
+    bookings.filter((booking) => booking.status !== "cancelled"),
+    [bookings]
+  );
+
+  // Memoized grouped bookings by event
+  const groupedBookings = useMemo(() => {
+    const groups = {};
+    activeBookings.forEach((booking) => {
+      const eventId = booking.eventId._id || booking.eventId;
+      if (!groups[eventId]) {
+        groups[eventId] = {
+          event: booking.eventId,
+          bookings: [],
+        };
+      }
+      groups[eventId].bookings.push(booking);
+    });
+    return Object.values(groups);
+  }, [activeBookings]);
 
   return (
     <div className="space-y-6 px-2 w-full" style={{ maxWidth: 1200 }}>
@@ -284,12 +414,7 @@ const UserDashboard = () => {
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
             }`}
           >
-            My Tickets (
-            {
-              bookings.filter((booking) => booking.status !== "cancelled")
-                .length
-            }
-            )
+            My Tickets ({activeBookings.length})
           </button>
         </nav>
       </div>
@@ -425,8 +550,8 @@ const UserDashboard = () => {
           {/* Events Grid or Calendar View */}
           {eventView === "grid" ? (
             loading ? (
-              <div className="text-center py-8 text-blue-600 font-semibold">
-                Loading events...
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
+                {[...Array(6)].map((_, i) => <SkeletonCard key={i} />)}
               </div>
             ) : error ? (
               <div className="text-center py-8 text-red-600 font-semibold">
@@ -434,22 +559,8 @@ const UserDashboard = () => {
               </div>
             ) : (
               (() => {
-                // Filter and sort events by date ascending
-                const filtered = filterEventsByDateRange(
-                  approvedEvents,
-                  eventDateRange
-                )
-                  .filter(
-                    (ev) =>
-                      (selectedCategory === "All" ||
-                        ev.category === selectedCategory) &&
-                      (ev.name?.toLowerCase().includes(search.toLowerCase()) ||
-                        ev.description
-                          ?.toLowerCase()
-                          .includes(search.toLowerCase()) ||
-                        ev.venue?.toLowerCase().includes(search.toLowerCase()))
-                  )
-                  .sort((a, b) => new Date(a.date) - new Date(b.date));
+                // Use memoized filtered events and sort by date
+                const filtered = filteredEvents.sort((a, b) => new Date(a.date) - new Date(b.date));
                 if (filtered.length === 0) {
                   return (
                     <div className="col-span-full text-center py-12">
@@ -483,99 +594,15 @@ const UserDashboard = () => {
                 // Replace the grouped event rendering in Browse Events grid view with a responsive grid similar to My Tickets:
                 return (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
-                    {filtered.map((event) => {
-                      const isLong =
-                        event.description && event.description.length > 120;
-                      const expanded = expandedEvents[event._id] || false;
-                      return (
-                        <div
-                          key={event._id}
-                          className="event-card bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow min-w-0 cursor-pointer flex flex-col"
-                          onClick={() =>
-                            (window.location.href = `/event/${event._id}`)
-                          }
-                        >
-                          <div className="h-40 sm:h-48 w-full bg-slate-200 relative flex flex-col justify-end">
-                            <img
-                              src={event.imageUrl}
-                              alt={event.name}
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute top-4 left-4">
-                              <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-medium">
-                                {event.category}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="flex-1 p-4 flex flex-col justify-between">
-                            <div>
-                              <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
-                                {event.name}
-                              </h3>
-                              <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-2">
-                                <span className="mr-2">📅</span>
-                                {event.date} at {formatTimeTo12Hour(event.time)}
-                              </div>
-                              <div className="flex items-center text-xs sm:text-sm text-slate-600 mb-2">
-                                <span className="mr-2">📍</span>
-                                {event.venue}
-                              </div>
-                              <div
-                                style={{
-                                  minHeight: 48,
-                                  maxHeight: 48,
-                                  overflow: "hidden",
-                                  marginBottom: 8,
-                                }}
-                              >
-                                <p
-                                  className={`text-slate-600 text-xs sm:text-sm ${
-                                    !expanded && isLong ? "line-clamp-2" : ""
-                                  }`}
-                                >
-                                  {event.description}
-                                </p>
-                                {isLong ? (
-                                  <button
-                                    className="text-blue-600 text-xs font-medium focus:outline-none mt-1"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setExpandedEvents((prev) => ({
-                                        ...prev,
-                                        [event._id]: !prev[event._id],
-                                      }));
-                                    }}
-                                  >
-                                    {expanded ? "Show Less" : "Read More"}
-                                  </button>
-                                ) : (
-                                  <div
-                                    style={{ height: 16 }}
-                                    aria-hidden="true"
-                                  ></div>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-between mt-2">
-                              <span className="text-base sm:text-lg text-slate-800">
-                                {typeof event.ticketPrice === "number"
-                                  ? `$${event.ticketPrice}`
-                                  : ""}
-                              </span>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  window.location.href = `/event/${event._id}`;
-                                }}
-                                className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-xs sm:text-sm font-medium"
-                              >
-                                Book Now
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                    {filtered.map((event) => (
+                      <EventCard
+                        key={event._id}
+                        event={event}
+                        expanded={expandedEvents[event._id] || false}
+                        onToggleExpand={handleToggleExpand}
+                        onBookNow={handleBookNow}
+                      />
+                    ))}
                   </div>
                 );
               })()
@@ -586,25 +613,7 @@ const UserDashboard = () => {
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 flex-1 flex flex-col items-center">
                 <Calendar
                   onClickDay={(date) => {
-                    // Filter events by date range, category, and search
-                    const filteredEvents = filterEventsByDateRange(
-                      approvedEvents,
-                      eventDateRange
-                    ).filter(
-                      (ev) =>
-                        (selectedCategory === "All" ||
-                          ev.category === selectedCategory) &&
-                        (ev.name
-                          ?.toLowerCase()
-                          .includes(search.toLowerCase()) ||
-                          ev.description
-                            ?.toLowerCase()
-                            .includes(search.toLowerCase()) ||
-                          ev.venue
-                            ?.toLowerCase()
-                            .includes(search.toLowerCase()))
-                    );
-
+                    // Use memoized filtered events
                     const eventsForDate = filteredEvents.filter((ev) => {
                       return isSameDate(ev.date, date);
                     });
@@ -616,25 +625,7 @@ const UserDashboard = () => {
                   }}
                   tileContent={({ date, view }) => {
                     if (view === "month") {
-                      // Filter events by date range, category, and search
-                      const filteredEvents = filterEventsByDateRange(
-                        approvedEvents,
-                        eventDateRange
-                      ).filter(
-                        (ev) =>
-                          (selectedCategory === "All" ||
-                            ev.category === selectedCategory) &&
-                          (ev.name
-                            ?.toLowerCase()
-                            .includes(search.toLowerCase()) ||
-                            ev.description
-                              ?.toLowerCase()
-                              .includes(search.toLowerCase()) ||
-                            ev.venue
-                              ?.toLowerCase()
-                              .includes(search.toLowerCase()))
-                      );
-
+                      // Use memoized filtered events
                       const eventsForDate = filteredEvents.filter((ev) => {
                         return isSameDate(ev.date, date);
                       });
@@ -686,21 +677,7 @@ const UserDashboard = () => {
                     currentMonth
                   ).toLocaleString("default", { month: "long" });
 
-                  // Filter events by date range, category, and search
-                  const filteredEvents = filterEventsByDateRange(
-                    approvedEvents,
-                    eventDateRange
-                  ).filter(
-                    (ev) =>
-                      (selectedCategory === "All" ||
-                        ev.category === selectedCategory) &&
-                      (ev.name?.toLowerCase().includes(search.toLowerCase()) ||
-                        ev.description
-                          ?.toLowerCase()
-                          .includes(search.toLowerCase()) ||
-                        ev.venue?.toLowerCase().includes(search.toLowerCase()))
-                  );
-
+                  // Use memoized filtered events
                   const eventsInCurrentMonth = filteredEvents.filter((ev) => {
                     const eventDate = new Date(ev.date);
                     return (
