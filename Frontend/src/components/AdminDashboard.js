@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import ReactModal from "react-modal";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -180,7 +180,7 @@ const AdminDashboard = () => {
   }, []);
 
   // Add user handler
-  const handleAddUser = async (e) => {
+  const handleAddUser = useCallback(async (e) => {
     e.preventDefault();
     setAddLoading(true);
     // Check for duplicate email in any role
@@ -218,9 +218,9 @@ const AdminDashboard = () => {
       toast.error("Failed to add user");
     }
     setAddLoading(false);
-  };
+  }, [users, addForm]);
 
-  const handleRoleChange = async (email, newRole) => {
+  const handleRoleChange = useCallback(async (email, newRole) => {
     setUsers((prevUsers) => {
       let updated = { admin: [], organizer: [], user: [] };
       Object.keys(prevUsers).forEach((role) => {
@@ -252,21 +252,23 @@ const AdminDashboard = () => {
       toast.error("Failed to update role");
       await fetchUsers();
     }
-  };
+  }, []);
 
-  // Filter events for search
-  const filteredEvents = events.filter((ev) => {
-    const search = adminEventSearch.toLowerCase();
-    return (
-      ev.name?.toLowerCase().includes(search) ||
-      ev.description?.toLowerCase().includes(search) ||
-      ev.venue?.toLowerCase().includes(search) ||
-      ev.organizer?.name?.toLowerCase().includes(search) ||
-      ev.organizer?.email?.toLowerCase().includes(search) ||
-      ev.createdBy?.name?.toLowerCase().includes(search) ||
-      ev.createdBy?.email?.toLowerCase().includes(search)
-    );
-  });
+  // Memoized filtered events for search
+  const filteredEvents = useMemo(() => {
+    return events.filter((ev) => {
+      const search = adminEventSearch.toLowerCase();
+      return (
+        ev.name?.toLowerCase().includes(search) ||
+        ev.description?.toLowerCase().includes(search) ||
+        ev.venue?.toLowerCase().includes(search) ||
+        ev.organizer?.name?.toLowerCase().includes(search) ||
+        ev.organizer?.email?.toLowerCase().includes(search) ||
+        ev.createdBy?.name?.toLowerCase().includes(search) ||
+        ev.createdBy?.email?.toLowerCase().includes(search)
+      );
+    });
+  }, [events, adminEventSearch]);
 
   const handleDownloadReport = () => {
     // Prepare data for Excel
