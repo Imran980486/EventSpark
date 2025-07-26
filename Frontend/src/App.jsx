@@ -19,6 +19,7 @@ import axios from "axios";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import ProfilePage from "./pages/ProfilePage";
+import OrganizerEventDetails from "./pages/OrganizerEventDetails";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -102,6 +103,12 @@ function App() {
           <Route
             path="/event/:eventId"
             element={user ? <EventDetails /> : <Login setUser={setUser} />}
+          />
+          <Route
+            path="/organizer/event/:eventId"
+            element={
+              user ? <OrganizerEventDetails /> : <Login setUser={setUser} />
+            }
           />
           <Route
             path="/booking/:eventId"

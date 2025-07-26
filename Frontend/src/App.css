@@ -65,14 +65,14 @@ select:focus {
 /* Highlight ticket dates like 'today' highlight in react-calendar */
 .ticket-highlight-single abbr {
   background: #fecaca; /* Tailwind red-200 */
-  color: #b91c1c;      /* Tailwind red-700 */
+  color: #b91c1c; /* Tailwind red-700 */
   font-weight: bold;
   border-radius: 9999px;
   padding: 0.25em 0.6em;
 }
 .ticket-highlight-multi abbr {
   background: #dc2626; /* Tailwind red-600 */
-  color: #fff;         /* White */
+  color: #fff; /* White */
   font-weight: bold;
   border-radius: 9999px;
   padding: 0.25em 0.6em;
