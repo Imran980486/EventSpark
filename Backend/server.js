@@ -39,7 +39,7 @@ app.use(helmet());
 app.use(morgan("combined"));
 app.use(express.json());
 app.use(compression());
-app.use('/api/', limiter); // Apply rate limiting to all API routes
+//app.use('/api/', limiter);
 
 /* ───────────  CORS configuration  ─────────── */
 const allowedProd = [
