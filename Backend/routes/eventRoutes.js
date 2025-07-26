@@ -15,9 +15,12 @@ const Event = require("../models/Events");
 // GET /api/events/raw - Get all events with organizer populated (without service layer)
 router.get("/raw", async (req, res) => {
   try {
-    const events = await Event.find().populate("createdBy", "name email");
+    const events = await Event.find()
+      .select('name date venue ticketPrice description category imageUrl status createdBy')
+      .populate("createdBy", "name email")
+      .lean();
     const eventsWithOrganizer = events.map((ev) => ({
-      ...ev.toObject(),
+      ...ev,
       organizer: ev.createdBy,
     }));
     res.json({ success: true, events: eventsWithOrganizer });
@@ -31,9 +34,12 @@ router.get("/organizer/:organizerId", async (req, res) => {
   try {
     const events = await Event.find({
       createdBy: req.params.organizerId,
-    }).populate("createdBy", "name email");
+    })
+      .select('name date venue ticketPrice description category imageUrl status createdBy')
+      .populate("createdBy", "name email")
+      .lean();
     const eventsWithOrganizer = events.map((ev) => ({
-      ...ev.toObject(),
+      ...ev,
       organizer: ev.createdBy,
     }));
     res.json({ success: true, events: eventsWithOrganizer });

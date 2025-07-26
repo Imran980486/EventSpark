@@ -67,8 +67,10 @@ exports.getEvents = async (req, res, next) => {
     // Admin sees all events
 
     const events = await Event.find(q)
+      .select('name date venue ticketPrice description category imageUrl status createdBy')
       .populate("createdBy", "name email _id")
-      .sort({ date: 1, time: 1 });
+      .sort({ date: 1, time: 1 })
+      .lean();
 
     res.json({ success: true, data: { events } });
   } catch (err) {
@@ -79,10 +81,10 @@ exports.getEvents = async (req, res, next) => {
 /* ─────────────  READ — single  ──────────────────────────────── */
 exports.getEventById = async (req, res, next) => {
   try {
-    const event = await Event.findById(req.params.id).populate(
-      "createdBy",
-      "name email _id"
-    );
+    const event = await Event.findById(req.params.id)
+      .select('name date venue ticketPrice description category imageUrl status createdBy')
+      .populate("createdBy", "name email _id")
+      .lean();
 
     if (!event)
       return res
