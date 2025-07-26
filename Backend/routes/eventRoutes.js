@@ -57,6 +57,54 @@ router.put("/:id", verifyToken, uploadEventImage, updateEvent);
 // DELETE /api/events/:id
 router.delete("/:id", verifyToken, deleteEvent);
 
+// PUT /api/events/:id/deny - Admin deny event request
+router.put("/:id/deny", verifyToken, async (req, res) => {
+  try {
+    const event = await Event.findById(req.params.id);
+
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    // Check if user is admin
+    if (req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Only admins can deny events",
+      });
+    }
+
+    // Check if event is pending
+    if (event.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending events can be denied",
+      });
+    }
+
+    // Update event status to cancelled
+    event.status = "cancelled";
+    event.cancelledAt = new Date();
+    event.cancelledBy = req.user.id;
+    await event.save();
+
+    res.json({
+      success: true,
+      message: "Event denied successfully",
+      data: event,
+    });
+  } catch (error) {
+    console.error("Error denying event:", error);
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+});
+
 // POST /api/events/:id/sell-tickets - Simulate selling tickets (for testing)
 router.post("/:id/sell-tickets", verifyToken, async (req, res) => {
   try {

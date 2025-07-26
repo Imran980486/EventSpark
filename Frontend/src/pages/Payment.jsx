@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { processPayment } from "../api/bookings";
+import { processPayment, processBulkPayment } from "../api/bookings";
 import { toast } from "react-toastify";
 
 const Payment = () => {
@@ -59,16 +59,33 @@ const Payment = () => {
 
     try {
       setProcessing(true);
-      // Process payment for all bookings (simulate by processing the first one)
-      const result = await processPayment(bookings[0]._id, paymentMethod);
-      if (result.booking.paymentStatus === "completed") {
-        toast.success("Payment successful! Your booking is confirmed.");
-        // Navigate to booking confirmation page, pass all bookings
-        navigate(`/booking-confirmation/${bookings[0]._id}`, {
-          state: { bookings, event },
-        });
+
+      // Process payment for all bookings
+      if (bookings.length === 1) {
+        // Single booking - use regular payment
+        const result = await processPayment(bookings[0]._id, paymentMethod);
+        if (result.booking.paymentStatus === "completed") {
+          toast.success("Payment successful! Your booking is confirmed.");
+          navigate(`/booking-confirmation/${bookings[0]._id}`, {
+            state: { bookings, event },
+          });
+        } else {
+          toast.error("Payment failed. Please try again.");
+        }
       } else {
-        toast.error("Payment failed. Please try again.");
+        // Multiple bookings - use bulk payment
+        const bookingIds = bookings.map((b) => b._id);
+        const result = await processBulkPayment(bookingIds, paymentMethod);
+        if (result.bookings && result.bookings.length > 0) {
+          toast.success(
+            `Payment successful! ${bookings.length} tickets confirmed.`
+          );
+          navigate(`/booking-confirmation/${bookings[0]._id}`, {
+            state: { bookings: result.bookings, event: result.event },
+          });
+        } else {
+          toast.error("Payment failed. Please try again.");
+        }
       }
     } catch (error) {
       toast.error(error.message || "Payment failed. Please try again.");
@@ -110,7 +127,7 @@ const Payment = () => {
         {/* Back Button */}
         <button
           onClick={handleBackToBooking}
-          className="flex items-center text-slate-600 hover:text-slate-800 mb-6 transition-colors"
+          className="flex items-center text-blue-600 hover:text-blue-800 mb-6 transition-colors font-medium"
         >
           <svg
             className="w-5 h-5 mr-2"

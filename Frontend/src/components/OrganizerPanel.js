@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import ReactModal from "react-modal";
 import AddEventModal from "./AddEventModal";
 import EditEventModal from "./EditEventModal";
 import DeleteEventModal from "./DeleteEventModal";
@@ -15,6 +16,26 @@ import { FaSearch } from "react-icons/fa";
 import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
 
+// Helper to compare dates without timezone issues
+function isSameDate(date1, date2) {
+  // If date1 is a string (like "2025-07-30"), parse it properly
+  let d1;
+  if (typeof date1 === "string") {
+    const [year, month, day] = date1.split("-").map(Number);
+    d1 = new Date(year, month - 1, day); // month is 0-indexed
+  } else {
+    d1 = new Date(date1);
+  }
+
+  const d2 = new Date(date2);
+
+  return (
+    d1.getFullYear() === d2.getFullYear() &&
+    d1.getMonth() === d2.getMonth() &&
+    d1.getDate() === d2.getDate()
+  );
+}
+
 const OrganizerPanel = ({ user }) => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -26,6 +47,8 @@ const OrganizerPanel = ({ user }) => {
   const [eventSearch, setEventSearch] = useState("");
   const [calendarDateRange, setCalendarDateRange] = useState([null, null]);
   const [calendarEvents, setCalendarEvents] = useState([]);
+  const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [eventCalendarDate, setEventCalendarDate] = useState(null);
 
   useEffect(() => {
     if (!user?._id) return;
@@ -55,6 +78,13 @@ const OrganizerPanel = ({ user }) => {
 
   React.useEffect(() => {
     loadEvents();
+
+    // Set up periodic refresh every 30 seconds to get updated data
+    const interval = setInterval(() => {
+      loadEvents();
+    }, 30000);
+
+    return () => clearInterval(interval);
   }, []);
 
   // Add event handler
@@ -329,7 +359,12 @@ const OrganizerPanel = ({ user }) => {
                   <div>
                     <h3 className="text-base sm:text-lg font-semibold text-slate-800 mb-1 sm:mb-2">
                       {event.name}
-                      {event.status !== "approved" && (
+                      {event.status === "approved" ? null : event.status ===
+                        "cancelled" ? (
+                        <span className="ml-2 px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold align-middle">
+                          Cancelled
+                        </span>
+                      ) : (
                         <span className="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold align-middle">
                           Pending
                         </span>
@@ -357,26 +392,35 @@ const OrganizerPanel = ({ user }) => {
                       {event.soldTickets || 0}/{event.totalSeats || 0} sold
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <button
-                      className="text-blue-600 hover:text-blue-900 transition-colors text-xs sm:text-sm font-medium"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleEditEvent(event);
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="text-red-600 hover:text-red-900 transition-colors text-xs sm:text-sm font-medium"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteEvent(event);
-                      }}
-                    >
-                      Delete
-                    </button>
-                  </div>
+                  {event.status !== "cancelled" && (
+                    <div className="flex items-center gap-2 mt-2">
+                      <button
+                        className="text-blue-600 hover:text-blue-900 transition-colors text-xs sm:text-sm font-medium"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEditEvent(event);
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="text-red-600 hover:text-red-900 transition-colors text-xs sm:text-sm font-medium"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteEvent(event);
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                  {event.status === "cancelled" && (
+                    <div className="mt-2">
+                      <span className="text-xs text-slate-500">
+                        No actions available
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -448,6 +492,10 @@ const OrganizerPanel = ({ user }) => {
                           <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
                             Approved
                           </span>
+                        ) : event.status === "cancelled" ? (
+                          <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+                            Cancelled
+                          </span>
                         ) : (
                           <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
                             Pending
@@ -472,26 +520,33 @@ const OrganizerPanel = ({ user }) => {
                         ${(event.revenue || 0).toLocaleString()}
                       </td>
                       <td className="px-4 sm:px-6 py-3 whitespace-normal font-medium">
-                        <div className="flex space-x-2">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEditEvent(event);
-                            }}
-                            className="text-blue-600 hover:text-blue-900 transition-colors text-xs sm:text-sm"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteEvent(event);
-                            }}
-                            className="text-red-600 hover:text-red-900 transition-colors text-xs sm:text-sm"
-                          >
-                            Delete
-                          </button>
-                        </div>
+                        {event.status !== "cancelled" && (
+                          <div className="flex space-x-2">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditEvent(event);
+                              }}
+                              className="text-blue-600 hover:text-blue-900 transition-colors text-xs sm:text-sm"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteEvent(event);
+                              }}
+                              className="text-red-600 hover:text-red-900 transition-colors text-xs sm:text-sm"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                        {event.status === "cancelled" && (
+                          <span className="text-xs text-slate-500">
+                            No actions available
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -501,84 +556,128 @@ const OrganizerPanel = ({ user }) => {
           </div>
         )}
         {eventView === "calendar" && (
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-            <Calendar
-              onClickDay={(date) => {
-                const eventsForDate = filteredEvents.filter((ev) => {
-                  const evDate = new Date(ev.date);
+          <div className="flex gap-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 flex-1 flex flex-col items-center">
+              <Calendar
+                onClickDay={(date) => {
+                  const eventsForDate = filteredEvents.filter((ev) => {
+                    return isSameDate(ev.date, date);
+                  });
+                  if (eventsForDate.length > 0) {
+                    setCalendarDateRange([date, date]);
+                    setCalendarEvents(eventsForDate);
+                    setEventCalendarDate(date);
+                    setEventModalOpen(true);
+                  }
+                }}
+                tileContent={({ date, view }) => {
+                  if (view === "month") {
+                    const eventsForDate = filteredEvents.filter((ev) => {
+                      return isSameDate(ev.date, date);
+                    });
+                    const hasEvents = eventsForDate.length > 0;
+                    const dotColor = hasEvents
+                      ? "bg-blue-400"
+                      : "bg-transparent";
+                    return (
+                      <div className="relative group flex flex-col items-center justify-center w-full h-full">
+                        <div
+                          className={`mt-1 w-2 h-2 rounded-full ${dotColor}`}
+                        />
+                        {hasEvents && (
+                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 bg-slate-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-150 pointer-events-none whitespace-nowrap z-20 min-w-max">
+                            <div className="text-center">
+                              <div className="font-medium text-blue-200 mb-0.5">
+                                {eventsForDate.length} event
+                                {eventsForDate.length > 1 ? "s" : ""}
+                              </div>
+                            </div>
+                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-3 border-r-3 border-t-3 border-transparent border-t-slate-900"></div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+                  return null;
+                }}
+              />
+              <div className="mt-4">
+                <span className="text-xs text-slate-500">
+                  Click on a date to see events for that day.
+                </span>
+              </div>
+            </div>
+
+            {/* Event Summary Card */}
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 w-80">
+              <h3 className="text-lg font-semibold text-slate-800 mb-4">
+                Event Summary
+              </h3>
+              {(() => {
+                const currentMonth = new Date().getMonth();
+                const currentYear = new Date().getFullYear();
+                const monthName = new Date(
+                  currentYear,
+                  currentMonth
+                ).toLocaleString("default", { month: "long" });
+
+                const eventsInCurrentMonth = filteredEvents.filter((ev) => {
+                  const eventDate = new Date(ev.date);
                   return (
-                    evDate.getFullYear() === date.getFullYear() &&
-                    evDate.getMonth() === date.getMonth() &&
-                    evDate.getDate() === date.getDate()
+                    eventDate.getMonth() === currentMonth &&
+                    eventDate.getFullYear() === currentYear
                   );
                 });
-                if (eventsForDate.length > 0) {
-                  setCalendarDateRange([date, date]);
-                  setCalendarEvents(eventsForDate);
-                }
-              }}
-              value={calendarDateRange[0]}
-              tileContent={({ date, view }) => {
-                if (view === "month") {
-                  const eventsForDate = filteredEvents.filter((ev) => {
-                    const evDate = new Date(ev.date);
-                    return (
-                      evDate.getFullYear() === date.getFullYear() &&
-                      evDate.getMonth() === date.getMonth() &&
-                      evDate.getDate() === date.getDate()
-                    );
-                  });
-                  const hasEvents = eventsForDate.length > 0;
-                  const dotColor = hasEvents ? "bg-blue-600" : "bg-transparent";
+
+                if (eventsInCurrentMonth.length === 0) {
                   return (
-                    <div className="relative group flex flex-col items-center justify-center w-full h-full">
-                      <div
-                        className={`mt-1 w-2 h-2 rounded-full ${dotColor}`}
-                      />
-                      {hasEvents && (
-                        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 bg-slate-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-150 pointer-events-none whitespace-nowrap z-20 min-w-max">
-                          <div className="text-center">
-                            <div className="font-medium text-blue-200 mb-0.5">
-                              {eventsForDate.length} event
-                              {eventsForDate.length > 1 ? "s" : ""}
-                            </div>
-                          </div>
-                          <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-3 border-r-3 border-t-3 border-transparent border-t-slate-900"></div>
-                        </div>
-                      )}
+                    <div className="text-center py-4">
+                      <p className="text-slate-600 text-sm">
+                        No events found in {monthName}, {currentYear}
+                      </p>
                     </div>
                   );
                 }
-                return null;
-              }}
-            />
-            {/* Show events for selected date below calendar */}
-            {calendarEvents.length > 0 && (
-              <div className="mt-4">
-                <h3 className="text-lg font-semibold mb-2">
-                  Events on {calendarDateRange[0]?.toLocaleDateString()}
-                </h3>
-                <ul className="space-y-2">
-                  {calendarEvents.map((ev) => (
-                    <li
-                      key={ev._id}
-                      className="event-card bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow min-w-0 cursor-pointer p-4"
-                      onClick={() =>
-                        (window.location.href = `/organizer/event/${ev._id}`)
-                      }
+
+                return (
+                  <div className="space-y-3">
+                    <div
+                      className="bg-blue-50 border border-blue-200 rounded-lg p-3 cursor-pointer hover:bg-blue-100 transition-colors"
+                      onClick={() => {
+                        setCalendarDateRange([new Date(), new Date()]);
+                        setCalendarEvents(eventsInCurrentMonth);
+                        setEventModalOpen(true);
+                      }}
                     >
-                      <div className="font-semibold text-slate-800">
-                        {ev.name}
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-blue-800 font-medium">
+                            {eventsInCurrentMonth.length} event
+                            {eventsInCurrentMonth.length > 1 ? "s" : ""} found
+                          </p>
+                          <p className="text-blue-600 text-sm">
+                            in {monthName}, {currentYear}
+                          </p>
+                        </div>
+                        <svg
+                          className="w-5 h-5 text-blue-600"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 5l7 7-7 7"
+                          />
+                        </svg>
                       </div>
-                      <div className="text-xs text-slate-600">{ev.venue}</div>
-                      <div className="text-xs text-slate-600">
-                        {ev.date} at {ev.time}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
           </div>
         )}
 
@@ -608,6 +707,67 @@ const OrganizerPanel = ({ user }) => {
             onConfirm={handleDeleteEventConfirm}
           />
         )}
+
+        {/* Modal for events on selected date */}
+        <ReactModal
+          isOpen={eventModalOpen && calendarEvents.length > 0}
+          onRequestClose={() => {
+            setEventModalOpen(false);
+            setCalendarEvents([]);
+          }}
+          ariaHideApp={false}
+          className="fixed inset-0 flex items-center justify-center z-50 outline-none"
+          overlayClassName="fixed inset-0 bg-black bg-opacity-40 z-40"
+        >
+          <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md relative">
+            <button
+              className="absolute top-2 right-2 text-slate-400 hover:text-red-500 text-xl font-bold"
+              onClick={() => {
+                setEventModalOpen(false);
+                setCalendarEvents([]);
+              }}
+              aria-label="Close"
+            >
+              &times;
+            </button>
+            <h2 className="text-lg font-bold text-slate-800 mb-4">
+              Events for{" "}
+              {eventCalendarDate && eventCalendarDate.toLocaleDateString()}
+            </h2>
+            {calendarEvents.map((event) => (
+              <div
+                key={event._id}
+                className="flex items-center gap-3 mb-4 p-2 rounded-lg border hover:shadow"
+              >
+                {event.imageUrl && (
+                  <img
+                    src={event.imageUrl}
+                    alt={event.name}
+                    className="w-12 h-12 object-cover rounded-lg border"
+                  />
+                )}
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-slate-800 truncate">
+                    {event.name}
+                  </h3>
+                  <p className="text-sm text-slate-600">{event.venue}</p>
+                  <p className="text-xs text-slate-500">
+                    {event.date} at {event.time}
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setEventModalOpen(false);
+                    window.location.href = `/organizer/event/${event._id}`;
+                  }}
+                  className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                >
+                  View
+                </button>
+              </div>
+            ))}
+          </div>
+        </ReactModal>
       </div>
     </>
   );
