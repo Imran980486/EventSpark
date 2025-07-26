@@ -4,7 +4,10 @@ const auth = require("../middleware/auth");
 const Booking = require("../models/Booking");
 const Event = require("../models/Events");
 const User = require("../models/User");
-const { sendBookingConfirmationEmail } = require("../services/emailService");
+const {
+  sendBookingConfirmationEmail,
+  sendConsolidatedBookingEmail,
+} = require("../services/emailService");
 
 // Get available seats for an event
 router.get("/event/:eventId/seats", auth, async (req, res) => {
@@ -95,9 +98,8 @@ router.post("/create", auth, async (req, res) => {
 
     await booking.save();
 
-    // Update event sold tickets count
-    event.soldTickets += 1;
-    await event.updateRevenue();
+    // Update event sold tickets count and revenue
+    await event.handleTicketBooking();
 
     res.status(201).json({
       success: true,
@@ -159,9 +161,10 @@ router.post("/bulk-create", auth, async (req, res) => {
       await booking.save();
       bookings.push(booking);
     }
-    // Update event sold tickets count
+    // Update event sold tickets count and revenue
     event.soldTickets += seatNumbers.length;
-    await event.updateRevenue();
+    event.revenue = event.calculateRevenue();
+    await event.save();
     res.status(201).json({
       success: true,
       data: {
@@ -242,6 +245,96 @@ router.post("/:bookingId/payment", auth, async (req, res) => {
   }
 });
 
+// Process bulk payment for multiple bookings
+router.post("/bulk-payment", auth, async (req, res) => {
+  try {
+    const { bookingIds, paymentMethod } = req.body;
+
+    if (!Array.isArray(bookingIds) || bookingIds.length === 0) {
+      return res.status(400).json({ message: "No booking IDs provided" });
+    }
+
+    // Get all bookings
+    const bookings = await Booking.find({
+      _id: { $in: bookingIds },
+      userId: req.user.id,
+    }).populate("eventId");
+
+    if (bookings.length !== bookingIds.length) {
+      return res.status(400).json({ message: "Some bookings not found" });
+    }
+
+    // Check if all bookings are for the same event
+    const eventId = bookings[0].eventId._id;
+    const sameEvent = bookings.every(
+      (booking) => booking.eventId._id.toString() === eventId.toString()
+    );
+
+    if (!sameEvent) {
+      return res
+        .status(400)
+        .json({ message: "All bookings must be for the same event" });
+    }
+
+    // In a real implementation, this would integrate with a payment gateway
+    const paymentSuccess = Math.random() > 0.1; // 90% success rate for demo
+
+    if (paymentSuccess) {
+      // Update all bookings
+      for (const booking of bookings) {
+        booking.paymentStatus = "completed";
+        await booking.save();
+      }
+
+      // Send consolidated confirmation email
+      const user = await User.findById(req.user.id);
+      const event = bookings[0].eventId;
+      const totalPrice = bookings.reduce((sum, b) => sum + b.ticketPrice, 0);
+      const seats = bookings.map((b) => b.seatNumber);
+
+      await sendConsolidatedBookingEmail(
+        user.email,
+        user.name,
+        event.name,
+        seats,
+        totalPrice,
+        bookings.length,
+        event.date,
+        event.time,
+        event.venue
+      );
+
+      res.json({
+        success: true,
+        data: {
+          bookings,
+          event: {
+            name: event.name,
+            date: event.date,
+            time: event.time,
+            venue: event.venue,
+          },
+          message: "Payment successful! All bookings confirmed.",
+        },
+      });
+    } else {
+      // Mark all bookings as failed
+      for (const booking of bookings) {
+        booking.paymentStatus = "failed";
+        await booking.save();
+      }
+
+      res.status(400).json({
+        success: false,
+        message: "Payment failed. Please try again.",
+      });
+    }
+  } catch (error) {
+    console.error("Error processing bulk payment:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 // Get user's bookings
 router.get("/my-bookings", auth, async (req, res) => {
   try {
@@ -295,6 +388,57 @@ router.get("/:bookingId", auth, async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching booking details:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+// Cancel a booking
+router.put("/:bookingId/cancel", auth, async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+    const userId = req.user.id;
+
+    // Find the booking
+    const booking = await Booking.findById(bookingId);
+    if (!booking) {
+      return res.status(404).json({ message: "Booking not found" });
+    }
+
+    // Check if booking belongs to user
+    if (booking.userId.toString() !== userId) {
+      return res.status(403).json({ message: "Unauthorized" });
+    }
+
+    // Check if booking is already cancelled
+    if (booking.status === "cancelled") {
+      return res.status(400).json({ message: "Booking is already cancelled" });
+    }
+
+    // Check if event has already passed
+    const event = await Event.findById(booking.eventId);
+    if (event && new Date(event.date) < new Date()) {
+      return res
+        .status(400)
+        .json({ message: "Cannot cancel tickets for past events" });
+    }
+
+    // Update booking status to cancelled
+    booking.status = "cancelled";
+    booking.cancelledAt = new Date();
+    await booking.save();
+
+    // Update event sold tickets count and revenue
+    if (event) {
+      await event.handleTicketCancellation();
+    }
+
+    res.json({
+      success: true,
+      message: "Booking cancelled successfully",
+      data: booking,
+    });
+  } catch (error) {
+    console.error("Error cancelling booking:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 });

@@ -37,7 +37,7 @@ const eventSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "approved", "rejected"],
+      enum: ["pending", "approved", "rejected", "cancelled"],
       default: "pending",
     },
   },
@@ -75,6 +75,20 @@ eventSchema.methods.calculateRevenue = function () {
 
 // Method to update revenue
 eventSchema.methods.updateRevenue = function () {
+  this.revenue = this.calculateRevenue();
+  return this.save();
+};
+
+// Method to handle ticket cancellation
+eventSchema.methods.handleTicketCancellation = function () {
+  this.soldTickets = Math.max(0, this.soldTickets - 1);
+  this.revenue = this.calculateRevenue();
+  return this.save();
+};
+
+// Method to handle ticket booking
+eventSchema.methods.handleTicketBooking = function () {
+  this.soldTickets += 1;
   this.revenue = this.calculateRevenue();
   return this.save();
 };

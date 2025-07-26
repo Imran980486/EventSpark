@@ -172,9 +172,103 @@ const sendBookingConfirmationEmail = async (
   }
 };
 
+// Send consolidated booking confirmation email for multiple tickets
+const sendConsolidatedBookingEmail = async (
+  email,
+  userName,
+  eventName,
+  seats,
+  totalPrice,
+  totalTickets,
+  eventDate,
+  eventTime,
+  eventVenue
+) => {
+  try {
+    const transporter = createTransporter();
+
+    // Generate PDF in memory
+    const doc = new PDFDocument();
+    let buffers = [];
+    doc.on("data", buffers.push.bind(buffers));
+    doc.on("end", async () => {
+      const pdfBuffer = Buffer.concat(buffers);
+
+      const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to: email,
+        subject: `Booking Confirmed - ${eventName} (${totalTickets} tickets)`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+            <div style="background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+              <h2 style="color: #2563eb; text-align: center; margin-bottom: 30px;">🎉 Booking Confirmed!</h2>
+              <div style="background-color: #f0f9ff; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                <h3 style="color: #1e40af; margin-top: 0;">Event Details</h3>
+                <p><strong>Event:</strong> ${eventName}</p>
+                <p><strong>Date:</strong> ${eventDate}</p>
+                <p><strong>Time:</strong> ${eventTime}</p>
+                <p><strong>Venue:</strong> ${eventVenue}</p>
+                <p><strong>Seats:</strong> ${seats.join(", ")}</p>
+                <p><strong>Number of Tickets:</strong> ${totalTickets}</p>
+                <p><strong>Total Price:</strong> $${totalPrice}</p>
+              </div>
+              <div style="background-color: #fef3c7; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                <p style="color: #92400e; margin: 0; font-size: 14px;">
+                  <strong>Important:</strong> Please arrive 15 minutes before the event starts. 
+                  Have your ticket PDF ready for scanning at the entrance.
+                </p>
+              </div>
+              <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
+                <p style="color: #6b7280; font-size: 14px;">
+                  Thank you for choosing EventSpark!<br>
+                  Enjoy your event!
+                </p>
+              </div>
+            </div>
+          </div>
+        `,
+        attachments: [
+          {
+            filename: `${eventName}_${totalTickets}_tickets.pdf`,
+            content: pdfBuffer,
+            contentType: "application/pdf",
+          },
+        ],
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+      console.log(
+        "Consolidated booking confirmation email sent: ",
+        info.messageId
+      );
+      return true;
+    });
+
+    // Build your PDF content here
+    doc.fontSize(20).text("Event Tickets", { align: "center" });
+    doc.moveDown();
+    doc.fontSize(14).text(`Name: ${userName}`);
+    doc.text(`Event: ${eventName}`);
+    doc.text(`Date: ${eventDate}`);
+    doc.text(`Time: ${eventTime}`);
+    doc.text(`Venue: ${eventVenue}`);
+    doc.text(`Seats: ${seats.join(", ")}`);
+    doc.text(`Number of Tickets: ${totalTickets}`);
+    doc.text(`Total Price: $${totalPrice}`);
+    doc.end();
+  } catch (error) {
+    console.error(
+      "Error sending consolidated booking confirmation email: ",
+      error
+    );
+    return false;
+  }
+};
+
 module.exports = {
   generateOTP,
   sendOTPEmail,
   sendWelcomeEmail,
   sendBookingConfirmationEmail,
+  sendConsolidatedBookingEmail,
 };
