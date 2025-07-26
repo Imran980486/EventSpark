@@ -6,6 +6,9 @@ import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import { Link, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
+import ReactModal from "react-modal";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const PenIcon = ({ className }) => (
   <svg
@@ -43,8 +46,17 @@ const ProfilePage = ({ user, setUser }) => {
   const [bookingsError, setBookingsError] = useState("");
   const [showCurrent, setShowCurrent] = useState(true);
   const [showPrevious, setShowPrevious] = useState(false);
+  const [showCancelled, setShowCancelled] = useState(false);
   const ticketPreviewRef = useRef();
   const [ticketToDownload, setTicketToDownload] = useState(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showTicketSelectionModal, setShowTicketSelectionModal] =
+    useState(false);
+  const [selectedEventForCancellation, setSelectedEventForCancellation] =
+    useState(null);
+  const [selectedTicketsForCancellation, setSelectedTicketsForCancellation] =
+    useState([]);
+  const [cancelling, setCancelling] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -155,30 +167,100 @@ const ProfilePage = ({ user, setUser }) => {
 
   // Segregate bookings
   const currentBookings = bookings.filter(
-    (b) => (b.status || "").toLowerCase() !== "inactive"
+    (b) =>
+      (b.status || "").toLowerCase() !== "inactive" &&
+      (b.status || "").toLowerCase() !== "cancelled"
   );
   const previousBookings = bookings.filter(
     (b) => (b.status || "").toLowerCase() === "inactive"
   );
+  const cancelledBookings = bookings.filter(
+    (b) => (b.status || "").toLowerCase() === "cancelled"
+  );
 
-  const downloadTicket = async (booking, event) => {
-    setTicketToDownload({ booking, event });
+  const downloadTicket = async (
+    booking,
+    event,
+    ticketCount = 1,
+    allSeats = []
+  ) => {
+    setTicketToDownload({ booking, event, ticketCount, allSeats });
     setTimeout(async () => {
       const input = ticketPreviewRef.current;
       if (!input) return;
       const canvas = await html2canvas(input, { scale: 2 });
       const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "pt",
-        format: "a4",
-      });
-      // Center the ticket on the page
-      const x = (pdf.internal.pageSize.getWidth() - 350) / 2;
-      pdf.addImage(imgData, "PNG", x, 40, 350, 340);
-      pdf.save(`${event?.name || "ticket"}_${booking.seatNumber}.pdf`);
+      const pdf = new jsPDF({ orientation: "landscape" });
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+      const filename =
+        ticketCount > 1
+          ? `${event?.name || "ticket"}_${ticketCount}_tickets.pdf`
+          : `${event?.name || "ticket"}_${booking.seatNumber}.pdf`;
+      pdf.save(filename);
       setTicketToDownload(null);
     }, 100);
+  };
+
+  // Cancel ticket function
+  const handleCancelTickets = async () => {
+    if (selectedTicketsForCancellation.length === 0) return;
+
+    setCancelling(true);
+    try {
+      const token = localStorage.getItem("token");
+      const promises = selectedTicketsForCancellation.map((bookingId) =>
+        fetch(
+          `${process.env.REACT_APP_API_URL}/api/bookings/${bookingId}/cancel`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        )
+      );
+
+      await Promise.all(promises);
+
+      // Refresh bookings data
+      const data = await getUserBookings();
+      setBookings(data.data || data.bookings || data || []);
+
+      setShowCancelModal(false);
+      setShowTicketSelectionModal(false);
+      setSelectedTicketsForCancellation([]);
+      setSelectedEventForCancellation(null);
+      toast.success(
+        `Successfully cancelled ${
+          selectedTicketsForCancellation.length
+        } ticket${selectedTicketsForCancellation.length > 1 ? "s" : ""}`
+      );
+    } catch (error) {
+      toast.error("Failed to cancel tickets. Please try again.");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  // Handle ticket selection for cancellation
+  const handleTicketSelection = (bookingId) => {
+    setSelectedTicketsForCancellation((prev) => {
+      if (prev.includes(bookingId)) {
+        return prev.filter((id) => id !== bookingId);
+      } else {
+        return [...prev, bookingId];
+      }
+    });
+  };
+
+  // Open ticket selection modal
+  const openTicketSelectionModal = (eventGroup) => {
+    setSelectedEventForCancellation(eventGroup);
+    setSelectedTicketsForCancellation([]);
+    setShowTicketSelectionModal(true);
   };
 
   const handleLogout = () => {
@@ -192,11 +274,33 @@ const ProfilePage = ({ user, setUser }) => {
       {/* Replace the blue header with a white top bar and gradient background like the dashboard */}
       <header className="bg-white shadow-sm border-b border-slate-200 w-full">
         <div className="w-full md:max-w-7xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8">
-          <div
-            className="flex items-center space-x-3 h-16 cursor-pointer"
-            onClick={() => navigate("/")}
-          >
-            <Logo size={40} />
+          <div className="flex items-center h-16">
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="flex items-center text-blue-600 hover:text-blue-800 transition-colors font-medium mr-6"
+              style={{ background: "none", border: "none", padding: 0 }}
+            >
+              <svg
+                className="w-5 h-5 mr-2"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 19l-7-7 7-7"
+                />
+              </svg>
+              Back to Dashboard
+            </button>
+            <div
+              className="flex items-center space-x-3 cursor-pointer"
+              onClick={() => navigate("/")}
+            >
+              <Logo size={40} />
+            </div>
           </div>
         </div>
       </header>
@@ -398,6 +502,7 @@ const ProfilePage = ({ user, setUser }) => {
             onClick={() => {
               setShowCurrent(true);
               setShowPrevious(false);
+              setShowCancelled(false);
             }}
           >
             My Bookings ({currentBookings.length})
@@ -411,9 +516,24 @@ const ProfilePage = ({ user, setUser }) => {
             onClick={() => {
               setShowPrevious(true);
               setShowCurrent(false);
+              setShowCancelled(false);
             }}
           >
             Previous Bookings ({previousBookings.length})
+          </button>
+          <button
+            className={`px-4 py-2 rounded-t-lg font-semibold border-b-2 transition-colors ${
+              showCancelled
+                ? "border-blue-600 text-blue-700 bg-blue-50"
+                : "border-transparent text-slate-500 bg-white"
+            }`}
+            onClick={() => {
+              setShowCancelled(true);
+              setShowCurrent(false);
+              setShowPrevious(false);
+            }}
+          >
+            Cancelled Tickets ({cancelledBookings.length})
           </button>
         </div>
         {/* My Bookings */}
@@ -426,74 +546,133 @@ const ProfilePage = ({ user, setUser }) => {
             <div className="text-slate-500 text-sm">No bookings found.</div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {currentBookings.map((booking) => {
-                const event = booking.eventId || booking.event;
-                return (
-                  <div
-                    key={booking._id}
-                    className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-col shadow-md"
-                  >
-                    <div className="flex items-center gap-4 mb-4">
-                      <img
-                        src={event?.imageUrl || "/logo.png"}
-                        alt={event?.name || "Event"}
-                        className="w-20 h-20 object-cover rounded-lg border border-blue-200"
-                      />
-                      <div>
-                        <div className="font-bold text-blue-800 text-lg">
-                          {event?.name}
-                        </div>
-                        <div className="text-slate-700 text-sm mb-1">
-                          {event?.date} {event?.time && `at ${event.time}`}
-                        </div>
-                        <div className="text-slate-700 text-sm mb-1">
-                          Venue: {event?.venue}
-                        </div>
-                        <div className="text-slate-700 text-sm mb-1">
-                          Seat: {booking.seatNumber}
-                        </div>
-                        <div className="text-slate-700 text-sm mb-1">
-                          Price: ${booking.ticketPrice}
+              {(() => {
+                // Group bookings by event
+                const groupedBookings = {};
+                currentBookings.forEach((booking) => {
+                  const eventId = booking.eventId?._id || booking.event?._id;
+                  if (eventId) {
+                    if (!groupedBookings[eventId]) {
+                      groupedBookings[eventId] = {
+                        event: booking.eventId || booking.event,
+                        bookings: [],
+                        totalTickets: 0,
+                        totalPrice: 0,
+                        seats: [],
+                      };
+                    }
+                    groupedBookings[eventId].bookings.push(booking);
+                    groupedBookings[eventId].totalTickets += 1;
+                    groupedBookings[eventId].totalPrice +=
+                      booking.ticketPrice || 0;
+                    if (booking.seatNumber) {
+                      groupedBookings[eventId].seats.push(booking.seatNumber);
+                    }
+                  }
+                });
+
+                return Object.values(groupedBookings).map((group) => {
+                  const event = group.event;
+                  return (
+                    <div
+                      key={event._id}
+                      className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-col shadow-md"
+                    >
+                      <div className="flex items-center gap-4 mb-4">
+                        <img
+                          src={event?.imageUrl || "/logo.png"}
+                          alt={event?.name || "Event"}
+                          className="w-20 h-20 object-cover rounded-lg border border-blue-200"
+                        />
+                        <div>
+                          <div className="font-bold text-blue-800 text-lg">
+                            {event?.name}
+                          </div>
+                          <div className="text-slate-700 text-sm mb-1">
+                            {event?.date} {event?.time && `at ${event.time}`}
+                          </div>
+                          <div className="text-slate-700 text-sm mb-1">
+                            Venue: {event?.venue}
+                          </div>
+                          <div className="text-slate-700 text-sm mb-1">
+                            Seats: {group.seats.join(", ")}
+                          </div>
+                          <div className="text-slate-700 text-sm mb-1">
+                            Total: ${group.totalPrice} ({group.totalTickets}{" "}
+                            ticket{group.totalTickets > 1 ? "s" : ""})
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="flex items-center justify-between mt-2 gap-2 flex-wrap">
-                      <span className="inline-block bg-blue-600 text-white text-xs px-3 py-1 rounded-full font-medium">
-                        Status: {booking.status || "Confirmed"}
-                      </span>
-                      <span
-                        className={`inline-block text-xs px-3 py-1 rounded-full font-medium ${
-                          booking.paymentStatus === "completed"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-yellow-100 text-yellow-700"
-                        }`}
-                      >
-                        Payment:{" "}
-                        {booking.paymentStatus === "completed"
-                          ? "Paid"
-                          : "Pending"}
-                      </span>
-                    </div>
-                    <div className="mt-4 flex flex-col items-center">
-                      <QRCodeSVG value={booking.qrCode} size={96} />
-                      <div className="text-xs text-slate-500 mt-2">
-                        Booking Date:{" "}
-                        {new Date(
-                          booking.bookingDate || booking.createdAt
-                        ).toLocaleDateString()}
+                      <div className="flex items-center justify-between mt-2 gap-2 flex-wrap">
+                        <span className="inline-block bg-blue-600 text-white text-xs px-3 py-1 rounded-full font-medium">
+                          Status: {group.bookings[0].status || "Confirmed"}
+                        </span>
+                        <span
+                          className={`inline-block text-xs px-3 py-1 rounded-full font-medium ${
+                            group.bookings.every(
+                              (b) => b.paymentStatus === "completed"
+                            )
+                              ? "bg-green-100 text-green-700"
+                              : "bg-yellow-100 text-yellow-700"
+                          }`}
+                        >
+                          Payment:{" "}
+                          {group.bookings.every(
+                            (b) => b.paymentStatus === "completed"
+                          )
+                            ? "Paid"
+                            : "Pending"}
+                        </span>
+                      </div>
+                      <div className="mt-4 flex flex-col items-center">
+                        <QRCodeSVG
+                          value={JSON.stringify({
+                            eventName: event?.name,
+                            eventDate: event?.date,
+                            eventTime: event?.time,
+                            venue: event?.venue,
+                            seats: group.seats,
+                            ticketCount: group.totalTickets,
+                            totalPrice: group.totalPrice,
+                            bookingId: group.bookings[0]._id,
+                            status: group.bookings[0].status || "Confirmed",
+                            paymentStatus: group.bookings[0].paymentStatus,
+                          })}
+                          size={96}
+                        />
+                        <div className="text-xs text-slate-500 mt-2">
+                          Booking Date:{" "}
+                          {new Date(
+                            group.bookings[0].bookingDate ||
+                              group.bookings[0].createdAt
+                          ).toLocaleDateString()}
+                        </div>
+                      </div>
+                      <div className="flex justify-center mt-2 gap-2">
+                        <button
+                          onClick={() =>
+                            downloadTicket(
+                              group.bookings[0],
+                              event,
+                              group.totalTickets,
+                              group.seats
+                            )
+                          }
+                          className="bg-blue-600 text-white px-3 py-1 rounded-full font-medium hover:bg-blue-700 transition-colors text-sm inline-block w-fit"
+                        >
+                          Download Tickets
+                        </button>
+                        <button
+                          onClick={() => openTicketSelectionModal(group)}
+                          className="bg-red-600 text-white px-3 py-1 rounded-full font-medium hover:bg-red-700 transition-colors text-sm inline-block w-fit"
+                        >
+                          Cancel Tickets
+                        </button>
                       </div>
                     </div>
-                    <div className="flex justify-center mt-2">
-                      <button
-                        onClick={() => downloadTicket(booking, event)}
-                        className="bg-blue-600 text-white px-3 py-1 rounded-full font-medium hover:bg-blue-700 transition-colors text-sm inline-block w-fit"
-                      >
-                        Download Ticket
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                });
+              })()}
             </div>
           ))}
         {/* Previous Bookings */}
@@ -578,75 +757,505 @@ const ProfilePage = ({ user, setUser }) => {
               })}
             </div>
           ))}
+        {/* Cancelled Tickets */}
+        {showCancelled &&
+          (bookingsLoading ? (
+            <div className="text-blue-600">Loading bookings...</div>
+          ) : bookingsError ? (
+            <div className="text-red-600">{bookingsError}</div>
+          ) : cancelledBookings.length === 0 ? (
+            <div className="text-slate-500 text-sm">
+              No cancelled tickets found.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {(() => {
+                // Group cancelled bookings by event
+                const groupedCancelledBookings = {};
+                cancelledBookings.forEach((booking) => {
+                  const eventId = booking.eventId?._id || booking.event?._id;
+                  if (eventId) {
+                    if (!groupedCancelledBookings[eventId]) {
+                      groupedCancelledBookings[eventId] = {
+                        event: booking.eventId || booking.event,
+                        bookings: [],
+                        totalTickets: 0,
+                        totalPrice: 0,
+                        seats: [],
+                      };
+                    }
+                    groupedCancelledBookings[eventId].bookings.push(booking);
+                    groupedCancelledBookings[eventId].totalTickets += 1;
+                    groupedCancelledBookings[eventId].totalPrice +=
+                      booking.ticketPrice || 0;
+                    if (booking.seatNumber) {
+                      groupedCancelledBookings[eventId].seats.push(
+                        booking.seatNumber
+                      );
+                    }
+                  }
+                });
+
+                return Object.values(groupedCancelledBookings).map((group) => {
+                  const event = group.event;
+                  return (
+                    <div
+                      key={event._id}
+                      className="bg-red-50 border border-red-200 rounded-xl p-4 flex flex-col shadow-md"
+                    >
+                      <div className="flex items-center gap-4 mb-4">
+                        <img
+                          src={event?.imageUrl || "/logo.png"}
+                          alt={event?.name || "Event"}
+                          className="w-20 h-20 object-cover rounded-lg border border-red-200"
+                        />
+                        <div>
+                          <div className="font-bold text-red-800 text-lg">
+                            {event?.name}
+                          </div>
+                          <div className="text-slate-700 text-sm mb-1">
+                            {event?.date} {event?.time && `at ${event.time}`}
+                          </div>
+                          <div className="text-slate-700 text-sm mb-1">
+                            Venue: {event?.venue}
+                          </div>
+                          <div className="text-slate-700 text-sm mb-1">
+                            Seats: {group.seats.join(", ")}
+                          </div>
+                          <div className="text-slate-700 text-sm mb-1">
+                            Total: ${group.totalPrice} ({group.totalTickets}{" "}
+                            ticket{group.totalTickets > 1 ? "s" : ""})
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between mt-2 gap-2 flex-wrap">
+                        <span className="inline-block bg-red-600 text-white text-xs px-3 py-1 rounded-full font-medium">
+                          Status: Cancelled
+                        </span>
+                        <span
+                          className={`inline-block text-xs px-3 py-1 rounded-full font-medium ${
+                            group.bookings.every(
+                              (b) => b.paymentStatus === "completed"
+                            )
+                              ? "bg-green-100 text-green-700"
+                              : "bg-yellow-100 text-yellow-700"
+                          }`}
+                        >
+                          Payment:{" "}
+                          {group.bookings.every(
+                            (b) => b.paymentStatus === "completed"
+                          )
+                            ? "Paid"
+                            : "Pending"}
+                        </span>
+                      </div>
+                      <div className="mt-4 flex flex-col items-center">
+                        <QRCodeSVG
+                          value={JSON.stringify({
+                            eventName: event?.name,
+                            eventDate: event?.date,
+                            eventTime: event?.time,
+                            venue: event?.venue,
+                            seats: group.seats,
+                            ticketCount: group.totalTickets,
+                            totalPrice: group.totalPrice,
+                            bookingId: group.bookings[0]._id,
+                            status: "Cancelled",
+                            paymentStatus: group.bookings[0].paymentStatus,
+                          })}
+                          size={96}
+                        />
+                        <div className="text-xs text-slate-500 mt-2">
+                          Cancelled Date:{" "}
+                          {new Date(
+                            group.bookings[0].updatedAt ||
+                              group.bookings[0].createdAt
+                          ).toLocaleDateString()}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          ))}
       </div>
       {ticketToDownload && (
         <div style={{ position: "absolute", left: -9999, top: 0 }}>
           <div
             ref={ticketPreviewRef}
+            className="bg-white rounded-xl shadow-lg p-6 md:p-8"
             style={{
-              width: 350,
-              padding: 20,
-              background: "#fff",
-              borderRadius: 12,
-              border: "1px solid #e0e7ef",
+              width: "1000px",
+              height: "700px",
               fontFamily: "Inter, Arial, sans-serif",
             }}
           >
-            <div
-              style={{
-                fontWeight: 700,
-                fontSize: 22,
-                color: "#2563eb",
-                marginBottom: 8,
-              }}
-            >
-              Event Ticket
+            {/* EventSpark Header and QR/User Info Row */}
+            <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-6 gap-6 w-full">
+              {/* Logo and name at the very top left */}
+              <div className="flex flex-col flex-1 min-w-[320px] justify-start">
+                <div className="flex items-start mb-2 mt-0">
+                  <img
+                    src="/logo.png"
+                    alt="EventSpark Logo"
+                    style={{ width: 48, height: 48, marginRight: 16 }}
+                  />
+                  <span
+                    className="text-2xl font-extrabold tracking-tight text-slate-800"
+                    style={{ lineHeight: 1.1 }}
+                  >
+                    EventSpark
+                  </span>
+                </div>
+                <div className="mb-2 text-slate-700 font-semibold">
+                  Name: <span className="font-normal">{user?.name}</span>
+                </div>
+                <div className="mb-2 text-slate-700 font-semibold">
+                  Email: <span className="font-normal">{user?.email}</span>
+                </div>
+                <div className="mb-2 text-slate-700 font-semibold">
+                  Phone:{" "}
+                  <span className="font-normal">
+                    {user?.phone || user?.phoneNumber || "N/A"}
+                  </span>
+                </div>
+              </div>
+              {/* QR Code and label, grouped and right-aligned */}
+              <div
+                className="flex flex-col items-end justify-center ml-8"
+                style={{ minWidth: 180 }}
+              >
+                <span
+                  id="pdf-qr-svg"
+                  style={{ display: "block", marginTop: 0 }}
+                >
+                  <QRCodeSVG
+                    value={JSON.stringify({
+                      eventName: ticketToDownload.event?.name,
+                      eventDate: ticketToDownload.event?.date,
+                      eventTime: ticketToDownload.event?.time,
+                      venue: ticketToDownload.event?.venue,
+                      seats:
+                        ticketToDownload.ticketCount > 1
+                          ? ticketToDownload.allSeats
+                          : [ticketToDownload.booking.seatNumber],
+                      ticketCount: ticketToDownload.ticketCount,
+                      totalPrice:
+                        ticketToDownload.ticketCount > 1
+                          ? ticketToDownload.booking.ticketPrice *
+                            ticketToDownload.ticketCount
+                          : ticketToDownload.booking.ticketPrice,
+                      bookingId: ticketToDownload.booking._id,
+                      status: ticketToDownload.booking.status || "Confirmed",
+                      paymentStatus: ticketToDownload.booking.paymentStatus,
+                    })}
+                    size={128}
+                  />
+                </span>
+                <span className="text-base text-slate-700 font-semibold text-right mt-4">
+                  Your QR Code
+                </span>
+                <span className="text-sm text-slate-600 text-right">
+                  Save this QR code or show it on your phone
+                </span>
+              </div>
             </div>
-            <div style={{ fontWeight: 600, fontSize: 18, marginBottom: 4 }}>
-              {ticketToDownload.event?.name}
-            </div>
-            <div style={{ fontSize: 15, marginBottom: 2 }}>
-              Date: {ticketToDownload.event?.date}{" "}
-              {ticketToDownload.event?.time &&
-                `at ${ticketToDownload.event.time}`}
-            </div>
-            <div style={{ fontSize: 15, marginBottom: 2 }}>
-              Venue: {ticketToDownload.event?.venue}
-            </div>
-            <div style={{ fontSize: 15, marginBottom: 2 }}>
-              Seat: {ticketToDownload.booking.seatNumber}
-            </div>
-            <div style={{ fontSize: 15, marginBottom: 2 }}>
-              Price: ${ticketToDownload.booking.ticketPrice}
-            </div>
-            <div style={{ fontSize: 15, marginBottom: 2 }}>
-              Status: {ticketToDownload.booking.status || "Confirmed"}
-            </div>
-            <div style={{ fontSize: 15, marginBottom: 2 }}>
-              Payment:{" "}
-              {ticketToDownload.booking.paymentStatus === "completed"
-                ? "Paid"
-                : "Pending"}
-            </div>
-            <div style={{ fontSize: 15, marginBottom: 8 }}>
-              Booking Date:{" "}
-              {new Date(
-                ticketToDownload.booking.bookingDate ||
-                  ticketToDownload.booking.createdAt
-              ).toLocaleDateString()}
-            </div>
-            <div
-              style={{
-                marginTop: 8,
-                display: "flex",
-                justifyContent: "center",
-              }}
-            >
-              <QRCodeSVG value={ticketToDownload.booking.qrCode} size={140} />
+            <h2 className="text-2xl font-bold text-slate-800 mb-6">
+              Booking Details
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Event Information */}
+              <div>
+                <h3 className="text-lg font-semibold text-slate-800 mb-4">
+                  Event Information
+                </h3>
+                <div className="space-y-3">
+                  <div>
+                    <span className="text-slate-600">Event:</span>
+                    <p className="font-medium text-slate-800">
+                      {ticketToDownload.event?.name}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-slate-600">Date & Time:</span>
+                    <p className="font-medium text-slate-800">
+                      {ticketToDownload.event?.date} at{" "}
+                      {ticketToDownload.event?.time}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-slate-600">Venue:</span>
+                    <p className="font-medium text-slate-800">
+                      {ticketToDownload.event?.venue}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-slate-600">
+                      {ticketToDownload.ticketCount > 1
+                        ? "Seats:"
+                        : "Seat Number:"}
+                    </span>
+                    <p className="font-medium text-slate-800">
+                      {ticketToDownload.ticketCount > 1
+                        ? ticketToDownload.allSeats.join(", ")
+                        : ticketToDownload.booking.seatNumber}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-slate-600">
+                      {ticketToDownload.ticketCount > 1
+                        ? "Total Price:"
+                        : "Ticket Price:"}
+                    </span>
+                    <p className="font-medium text-slate-800">
+                      $
+                      {ticketToDownload.ticketCount > 1
+                        ? ticketToDownload.booking.ticketPrice *
+                          ticketToDownload.ticketCount
+                        : ticketToDownload.booking.ticketPrice}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              {/* Booking Information */}
+              <div>
+                <h3 className="text-lg font-semibold text-slate-800 mb-4">
+                  Booking Information
+                </h3>
+                <div className="space-y-3">
+                  <div>
+                    <span className="text-slate-600">Booking ID:</span>
+                    <p className="font-medium text-slate-800">
+                      {ticketToDownload.booking._id}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-slate-600">Status:</span>
+                    <p className="font-medium text-slate-800">
+                      {ticketToDownload.booking.status || "Confirmed"}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-slate-600">Payment Status:</span>
+                    <p className="font-medium text-slate-800">
+                      {ticketToDownload.booking.paymentStatus === "completed"
+                        ? "Paid"
+                        : "Pending"}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-slate-600">Booking Date:</span>
+                    <p className="font-medium text-slate-800">
+                      {new Date(
+                        ticketToDownload.booking.bookingDate ||
+                          ticketToDownload.booking.createdAt
+                      ).toLocaleDateString()}
+                    </p>
+                  </div>
+                  {ticketToDownload.ticketCount > 1 && (
+                    <div>
+                      <span className="text-slate-600">Number of Tickets:</span>
+                      <p className="font-medium text-slate-800">
+                        {ticketToDownload.ticketCount}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       )}
+
+      {/* Ticket Selection Modal */}
+      <ReactModal
+        isOpen={showTicketSelectionModal}
+        onRequestClose={() => {
+          setShowTicketSelectionModal(false);
+          setSelectedEventForCancellation(null);
+          setSelectedTicketsForCancellation([]);
+        }}
+        ariaHideApp={false}
+        className="fixed inset-0 flex items-center justify-center z-50 outline-none"
+        overlayClassName="fixed inset-0 bg-black bg-opacity-40 z-40"
+      >
+        <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-2xl relative max-h-[80vh] overflow-y-auto">
+          <button
+            className="absolute top-2 right-2 text-slate-400 hover:text-red-500 text-xl font-bold"
+            onClick={() => {
+              setShowTicketSelectionModal(false);
+              setSelectedEventForCancellation(null);
+              setSelectedTicketsForCancellation([]);
+            }}
+            aria-label="Close"
+          >
+            &times;
+          </button>
+          <h2 className="text-lg font-bold text-slate-800 mb-4">
+            Select Tickets to Cancel
+          </h2>
+          {selectedEventForCancellation && (
+            <>
+              <div className="mb-4 p-4 bg-blue-50 rounded-lg">
+                <h3 className="font-semibold text-blue-800 mb-2">
+                  {selectedEventForCancellation.event?.name}
+                </h3>
+                <p className="text-sm text-blue-700">
+                  {selectedEventForCancellation.event?.date} at{" "}
+                  {selectedEventForCancellation.event?.time}
+                </p>
+                <p className="text-sm text-blue-700">
+                  Venue: {selectedEventForCancellation.event?.venue}
+                </p>
+              </div>
+              <div className="space-y-3 mb-6">
+                {selectedEventForCancellation.bookings.map((booking) => (
+                  <div
+                    key={booking._id}
+                    className="flex items-center justify-between p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                    onClick={(e) => {
+                      if (e.target.type !== "checkbox") {
+                        handleTicketSelection(booking._id);
+                      }
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedTicketsForCancellation.includes(
+                          booking._id
+                        )}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          handleTicketSelection(booking._id);
+                        }}
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                      />
+                      <div>
+                        <p className="font-medium text-slate-800">
+                          Seat {booking.seatNumber}
+                        </p>
+                        <p className="text-sm text-slate-600">
+                          ${booking.ticketPrice}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between mb-6 p-3 bg-slate-50 rounded-lg">
+                <span className="text-sm text-slate-600">
+                  Selected: {selectedTicketsForCancellation.length} ticket
+                  {selectedTicketsForCancellation.length !== 1 ? "s" : ""}
+                </span>
+                <span className="font-semibold text-slate-800">
+                  Total Value: $
+                  {selectedTicketsForCancellation.reduce((sum, bookingId) => {
+                    const booking = selectedEventForCancellation.bookings.find(
+                      (b) => b._id === bookingId
+                    );
+                    return sum + (booking?.ticketPrice || 0);
+                  }, 0)}
+                </span>
+              </div>
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={() => {
+                    setShowTicketSelectionModal(false);
+                    setSelectedEventForCancellation(null);
+                    setSelectedTicketsForCancellation([]);
+                  }}
+                  className="px-4 py-2 text-slate-600 hover:text-slate-800 transition-colors font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    if (selectedTicketsForCancellation.length > 0) {
+                      setShowTicketSelectionModal(false);
+                      setShowCancelModal(true);
+                    }
+                  }}
+                  disabled={selectedTicketsForCancellation.length === 0}
+                  className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Continue to Cancel
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </ReactModal>
+
+      {/* Cancel Tickets Modal */}
+      <ReactModal
+        isOpen={showCancelModal}
+        onRequestClose={() => {
+          setShowCancelModal(false);
+          setSelectedTicketsForCancellation([]);
+        }}
+        ariaHideApp={false}
+        className="fixed inset-0 flex items-center justify-center z-50 outline-none"
+        overlayClassName="fixed inset-0 bg-black bg-opacity-40 z-40"
+      >
+        <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md relative">
+          <button
+            className="absolute top-2 right-2 text-slate-400 hover:text-red-500 text-xl font-bold"
+            onClick={() => {
+              setShowCancelModal(false);
+              setSelectedTicketsForCancellation([]);
+            }}
+            aria-label="Close"
+          >
+            &times;
+          </button>
+          <h2 className="text-lg font-bold text-slate-800 mb-4">
+            Cancel Tickets
+          </h2>
+          <p className="text-slate-600 mb-4">
+            Are you sure you want to cancel{" "}
+            {selectedTicketsForCancellation.length} ticket
+            {selectedTicketsForCancellation.length > 1 ? "s" : ""}?
+          </p>
+          <p className="text-sm text-slate-500 mb-6">
+            This action cannot be undone. Cancelled tickets may be subject to
+            refund policies.
+          </p>
+          <div className="flex gap-3 justify-end">
+            <button
+              onClick={() => {
+                setShowCancelModal(false);
+                setSelectedTicketsForCancellation([]);
+              }}
+              className="px-4 py-2 text-slate-600 hover:text-slate-800 transition-colors font-medium"
+              disabled={cancelling}
+            >
+              Keep Tickets
+            </button>
+            <button
+              onClick={handleCancelTickets}
+              disabled={cancelling}
+              className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors font-medium disabled:opacity-50"
+            >
+              {cancelling ? "Cancelling..." : "Cancel Tickets"}
+            </button>
+          </div>
+        </div>
+      </ReactModal>
+
+      {/* Toast Container for notifications */}
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
     </div>
   );
 };

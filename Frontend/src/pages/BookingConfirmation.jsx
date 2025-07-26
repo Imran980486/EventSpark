@@ -144,7 +144,19 @@ const BookingConfirmation = ({ user }) => {
     const pdfWidth = pdf.internal.pageSize.getWidth();
     const pdfHeight = pdf.internal.pageSize.getHeight();
     pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
-    pdf.save("EventTicket.pdf");
+
+    // Generate filename based on number of tickets
+    const isMultiple = Array.isArray(booking);
+    const totalTickets = isMultiple ? booking.length : 1;
+    const eventName = isMultiple
+      ? booking[0]?.eventId?.name || event?.name
+      : event?.name;
+    const filename =
+      totalTickets > 1
+        ? `${eventName}_${totalTickets}_tickets.pdf`
+        : `${eventName}_ticket.pdf`;
+
+    pdf.save(filename);
   };
 
   // Helper to safely render a value
@@ -155,8 +167,15 @@ const BookingConfirmation = ({ user }) => {
   };
 
   // Helper to render a single booking confirmation card
-  const renderBookingCard = (bookingItem, eventItem, idx = 0) => {
+  const renderBookingCard = (
+    bookingItem,
+    eventItem,
+    idx = 0,
+    consolidatedInfo = null
+  ) => {
     const userInfo = getUserInfo(bookingItem);
+    const isConsolidated =
+      consolidatedInfo && consolidatedInfo.totalTickets > 1;
     return (
       <div
         ref={ticketRef}
@@ -196,7 +215,29 @@ const BookingConfirmation = ({ user }) => {
             style={{ minWidth: 180 }}
           >
             <span id="pdf-qr-svg" style={{ display: "block", marginTop: 0 }}>
-              <SafeQRCode value={bookingItem.qrCode} size={128} />
+              <SafeQRCode
+                value={JSON.stringify({
+                  eventName: eventItem?.name,
+                  eventDate: eventItem?.date,
+                  eventTime: eventItem?.time,
+                  venue: eventItem?.venue,
+                  seats: isConsolidated
+                    ? consolidatedInfo.allSeats
+                    : [bookingItem.seatNumber],
+                  ticketCount: isConsolidated
+                    ? consolidatedInfo.totalTickets
+                    : 1,
+                  totalPrice: isConsolidated
+                    ? consolidatedInfo.totalPrice
+                    : bookingItem.ticketPrice,
+                  bookingId: bookingItem._id,
+                  status: bookingItem.status || "Confirmed",
+                  paymentStatus: bookingItem.paymentStatus,
+                  userName: userInfo.name,
+                  userEmail: userInfo.email,
+                })}
+                size={128}
+              />
             </span>
             <span className="text-base text-slate-700 font-semibold text-right mt-4">
               Your QR Code
@@ -236,17 +277,37 @@ const BookingConfirmation = ({ user }) => {
                 </p>
               </div>
               <div>
-                <span className="text-slate-600">Seat Number:</span>
+                <span className="text-slate-600">
+                  {isConsolidated ? "Seats:" : "Seat Number:"}
+                </span>
                 <p className="font-medium text-slate-800">
-                  {safeRender(bookingItem.seatNumber, "booking.seatNumber")}
+                  {isConsolidated
+                    ? consolidatedInfo.allSeats.join(", ")
+                    : safeRender(bookingItem.seatNumber, "booking.seatNumber")}
                 </p>
               </div>
               <div>
-                <span className="text-slate-600">Ticket Price:</span>
+                <span className="text-slate-600">
+                  {isConsolidated ? "Total Price:" : "Ticket Price:"}
+                </span>
                 <p className="font-medium text-slate-800">
-                  ${safeRender(bookingItem.ticketPrice, "booking.ticketPrice")}
+                  $
+                  {isConsolidated
+                    ? consolidatedInfo.totalPrice
+                    : safeRender(
+                        bookingItem.ticketPrice,
+                        "booking.ticketPrice"
+                      )}
                 </p>
               </div>
+              {isConsolidated && (
+                <div>
+                  <span className="text-slate-600">Number of Tickets:</span>
+                  <p className="font-medium text-slate-800">
+                    {consolidatedInfo.totalTickets}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -254,7 +315,7 @@ const BookingConfirmation = ({ user }) => {
     );
   };
 
-  // If booking is an array, render all bookings; otherwise, render single
+  // If booking is an array, render consolidated view; otherwise, render single
   const isMultiple = Array.isArray(booking);
   const bookingsArray = isMultiple ? booking : [booking];
   const eventsArray = isMultiple
@@ -262,6 +323,16 @@ const BookingConfirmation = ({ user }) => {
       ? event
       : bookingsArray.map(() => event)
     : [event];
+
+  // Calculate consolidated information for multiple tickets
+  const totalTickets = bookingsArray.length;
+  const totalPrice = bookingsArray.reduce(
+    (sum, b) => sum + (b.ticketPrice || 0),
+    0
+  );
+  const allSeats = bookingsArray.map((b) => b.seatNumber).filter(Boolean);
+  const firstBooking = bookingsArray[0];
+  const firstEvent = eventsArray[0] || event;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
@@ -288,17 +359,18 @@ const BookingConfirmation = ({ user }) => {
               Booking Confirmed!
             </h1>
             <p className="text-slate-600">
-              Your ticket has been booked successfully. Check your email for
-              confirmation.
+              Your{" "}
+              {totalTickets > 1 ? `${totalTickets} tickets have` : "ticket has"}{" "}
+              been booked successfully. Check your email for confirmation.
             </p>
           </div>
 
-          {/* Render all booking cards */}
-          <>
-            {bookingsArray.map((b, idx) =>
-              renderBookingCard(b, eventsArray[idx] || event, idx)
-            )}
-          </>
+          {/* Render consolidated booking card */}
+          {renderBookingCard(firstBooking, firstEvent, 0, {
+            totalTickets,
+            totalPrice,
+            allSeats,
+          })}
 
           {/* Important Information */}
           <div className="bg-blue-50 rounded-xl p-6 mb-8">

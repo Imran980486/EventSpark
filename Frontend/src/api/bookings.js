@@ -57,12 +57,23 @@ export const processPayment = async (bookingId, paymentMethod) => {
   }
 };
 
+// Process bulk payment for multiple bookings
+export const processBulkPayment = async (bookingIds, paymentMethod) => {
+  try {
+    const response = await createAuthInstance().post(
+      `/api/bookings/bulk-payment`,
+      { bookingIds, paymentMethod }
+    );
+    return response.data.data;
+  } catch (error) {
+    throw error.response?.data?.message || "Payment failed";
+  }
+};
+
 // Get user's bookings
 export const getUserBookings = async () => {
   try {
-    const response = await createAuthInstance().get(
-      "/api/bookings/my"
-    );
+    const response = await createAuthInstance().get("/api/bookings/my");
     return response.data.data;
   } catch (error) {
     throw error.response?.data?.message || "Failed to fetch bookings";
