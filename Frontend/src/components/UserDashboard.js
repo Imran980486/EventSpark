@@ -12,6 +12,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import { FaRegCalendarAlt, FaSearch } from "react-icons/fa";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import SkeletonCard from "./SkeletonCard";
 
 // Helper to format time to 12-hour with AM/PM
 function formatTimeTo12Hour(time24) {
@@ -549,8 +550,8 @@ const UserDashboard = () => {
           {/* Events Grid or Calendar View */}
           {eventView === "grid" ? (
             loading ? (
-              <div className="text-center py-8 text-blue-600 font-semibold">
-                Loading events...
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
+                {[...Array(6)].map((_, i) => <SkeletonCard key={i} />)}
               </div>
             ) : error ? (
               <div className="text-center py-8 text-red-600 font-semibold">
