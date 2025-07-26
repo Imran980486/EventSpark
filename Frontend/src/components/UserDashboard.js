@@ -407,21 +407,19 @@ const UserDashboard = () => {
               <div className="hidden md:block h-12 w-px bg-slate-100 mx-2" />
               {/* Middle: Category Chips */}
               {/* This block is now moved outside the tabs */}
-              {/* Right: Search Bar - Hidden in Calendar View */}
-              {eventView !== "calendar" && (
-                <div className="relative w-full md:w-72 max-w-xs ml-auto flex-shrink-0 mt-2 md:mt-0">
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search events..."
-                    className="w-full px-4 py-2 border border-blue-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm pl-10"
-                  />
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none">
-                    <FaSearch />
-                  </span>
-                </div>
-              )}
+              {/* Right: Search Bar */}
+              <div className="relative w-full md:w-72 max-w-xs ml-auto flex-shrink-0 mt-2 md:mt-0">
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search events..."
+                  className="w-full px-4 py-2 border border-blue-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm shadow-sm pl-10"
+                />
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 pointer-events-none">
+                  <FaSearch />
+                </span>
+              </div>
             </div>
           </div>
           {/* Events Grid or Calendar View */}
@@ -830,27 +828,48 @@ const UserDashboard = () => {
       {/* My Tickets Tab */}
       {activeTab === "tickets" && (
         <div className="space-y-6">
-          <div className="flex justify-end mb-4">
-            <button
-              className={`px-4 py-2 rounded-l-lg border border-blue-500 text-sm font-medium focus:outline-none ${
-                ticketView === "list"
-                  ? "bg-blue-500 text-white"
-                  : "bg-white text-blue-500"
-              }`}
-              onClick={() => setTicketView("list")}
-            >
-              Grid View
-            </button>
-            <button
-              className={`px-4 py-2 rounded-r-lg border border-blue-500 text-sm font-medium focus:outline-none ${
-                ticketView === "calendar"
-                  ? "bg-blue-500 text-white"
-                  : "bg-white text-blue-500"
-              }`}
-              onClick={() => setTicketView("calendar")}
-            >
-              Calendar View
-            </button>
+          {/* Filter Bar Card - Same layout as Browse Events */}
+          <div className="bg-white rounded-2xl shadow-md px-4 py-4 mb-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6 w-full">
+              {/* Left: View Toggle */}
+              <div className="flex items-center gap-2">
+                <button
+                  className={`px-4 py-2 rounded-l-lg border border-blue-500 text-sm font-medium focus:outline-none transition-colors duration-150 ${
+                    ticketView === "list"
+                      ? "bg-blue-500 text-white"
+                      : "bg-white text-blue-500 hover:bg-blue-50"
+                  }`}
+                  onClick={() => setTicketView("list")}
+                >
+                  Grid View
+                </button>
+                <button
+                  className={`px-4 py-2 rounded-r-lg border border-blue-500 text-sm font-medium focus:outline-none transition-colors duration-150 ${
+                    ticketView === "calendar"
+                      ? "bg-blue-500 text-white"
+                      : "bg-white text-blue-500 hover:bg-blue-50"
+                  }`}
+                  onClick={() => setTicketView("calendar")}
+                >
+                  Calendar View
+                </button>
+              </div>
+              {/* Divider for visual grouping on desktop */}
+              <div className="hidden md:block h-12 w-px bg-slate-100 mx-2" />
+              {/* Right: Search Bar */}
+              <div className="relative w-full md:w-72 max-w-xs ml-auto flex-shrink-0">
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search tickets..."
+                  className="w-full px-4 py-2 border border-red-200 bg-slate-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 text-sm shadow-sm pl-10"
+                />
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-red-400 pointer-events-none">
+                  <FaSearch />
+                </span>
+              </div>
+            </div>
           </div>
           {ticketView === "list" ? (
             bookings.length === 0 ? (
@@ -892,10 +911,28 @@ const UserDashboard = () => {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
                 {(() => {
-                  // Group bookings by event (excluding cancelled tickets)
+                  // Group bookings by event (excluding cancelled tickets) and filter by search
                   const groupedBookings = {};
                   bookings
                     .filter((booking) => booking.status !== "cancelled")
+                    .filter((booking) => {
+                      if (!search.trim()) return true;
+                      const searchLower = search.toLowerCase();
+                      return (
+                        booking.eventId?.name
+                          ?.toLowerCase()
+                          .includes(searchLower) ||
+                        booking.eventId?.description
+                          ?.toLowerCase()
+                          .includes(searchLower) ||
+                        booking.eventId?.venue
+                          ?.toLowerCase()
+                          .includes(searchLower) ||
+                        booking.eventId?.category
+                          ?.toLowerCase()
+                          .includes(searchLower)
+                      );
+                    })
                     .forEach((booking) => {
                       const eventId = booking.eventId?._id;
                       if (eventId) {
@@ -914,7 +951,22 @@ const UserDashboard = () => {
                       }
                     });
 
-                  return Object.values(groupedBookings).map((group) => {
+                  const filteredGroups = Object.values(groupedBookings);
+
+                  if (filteredGroups.length === 0) {
+                    return (
+                      <div className="col-span-full text-center py-12">
+                        <h3 className="text-lg font-medium text-slate-800 mb-1">
+                          No tickets found
+                        </h3>
+                        <p className="text-slate-600 text-sm">
+                          Try a different search term.
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  return filteredGroups.map((group) => {
                     const event = group.event;
                     const description =
                       event.description || eventDescriptions[event._id] || "";
@@ -1022,61 +1074,157 @@ const UserDashboard = () => {
               </div>
             )
           ) : (
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-              <Calendar
-                onClickDay={(date) => {
-                  const bookingsForDate = bookings.filter((booking) => {
-                    return (
-                      isSameDate(booking.eventId?.date, date) &&
-                      booking.status !== "cancelled"
-                    );
-                  });
-                  if (bookingsForDate.length > 0) {
-                    setSelectedCalendarDate(date);
-                    setCalendarBookings(bookingsForDate);
-                    setModalOpen(true);
-                  }
-                }}
-                tileContent={({ date, view }) => {
-                  if (view === "month") {
-                    const bookingsForDate = bookings.filter((booking) => {
+            // Calendar View for My Tickets
+            <div className="space-y-6">
+              <div className="flex gap-6">
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 flex-1 flex flex-col items-center">
+                  <Calendar
+                    onClickDay={(date) => {
+                      const bookingsForDate = bookings.filter((booking) => {
+                        const matchesSearch =
+                          !search.trim() ||
+                          booking.eventId?.name
+                            ?.toLowerCase()
+                            .includes(search.toLowerCase()) ||
+                          booking.eventId?.description
+                            ?.toLowerCase()
+                            .includes(search.toLowerCase()) ||
+                          booking.eventId?.venue
+                            ?.toLowerCase()
+                            .includes(search.toLowerCase()) ||
+                          booking.eventId?.category
+                            ?.toLowerCase()
+                            .includes(search.toLowerCase());
+
+                        return (
+                          isSameDate(booking.eventId?.date, date) &&
+                          booking.status !== "cancelled" &&
+                          matchesSearch
+                        );
+                      });
+                      if (bookingsForDate.length > 0) {
+                        setSelectedCalendarDate(date);
+                        setCalendarBookings(bookingsForDate);
+                        setModalOpen(true);
+                      }
+                    }}
+                    tileContent={({ date, view }) => {
+                      if (view === "month") {
+                        const bookingsForDate = bookings.filter((booking) => {
+                          return (
+                            isSameDate(booking.eventId?.date, date) &&
+                            booking.status !== "cancelled"
+                          );
+                        });
+                        const hasTickets = bookingsForDate.length > 0;
+                        const dotColor = hasTickets
+                          ? "bg-red-400"
+                          : "bg-transparent";
+                        return (
+                          <div className="relative group flex flex-col items-center justify-center w-full h-full">
+                            <div
+                              className={`mt-1 w-2 h-2 rounded-full ${dotColor}`}
+                            />
+                            {/* Tooltip only for ticket dates */}
+                            {hasTickets && (
+                              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 bg-slate-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-150 pointer-events-none whitespace-nowrap z-20 min-w-max">
+                                <div className="text-center">
+                                  <div className="font-medium text-red-200 mb-0.5">
+                                    {bookingsForDate.length} ticket
+                                    {bookingsForDate.length > 1 ? "s" : ""}
+                                  </div>
+                                </div>
+                                {/* Arrow */}
+                                <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-3 border-r-3 border-t-3 border-transparent border-t-slate-900"></div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <div className="mt-4">
+                    <span className="text-xs text-slate-500">
+                      Click on a date to see your bookings for that day.
+                    </span>
+                  </div>
+                </div>
+
+                {/* Ticket Summary Card */}
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 w-80">
+                  <h3 className="text-lg font-semibold text-slate-800 mb-4">
+                    Ticket Summary
+                  </h3>
+                  {(() => {
+                    const currentMonth = new Date().getMonth();
+                    const currentYear = new Date().getFullYear();
+                    const monthName = new Date(
+                      currentYear,
+                      currentMonth
+                    ).toLocaleString("default", { month: "long" });
+
+                    const ticketsInCurrentMonth = bookings.filter((booking) => {
+                      const eventDate = new Date(booking.eventId?.date);
                       return (
-                        isSameDate(booking.eventId?.date, date) &&
+                        eventDate.getMonth() === currentMonth &&
+                        eventDate.getFullYear() === currentYear &&
                         booking.status !== "cancelled"
                       );
                     });
-                    const hasTickets = bookingsForDate.length > 0;
-                    const dotColor = hasTickets
-                      ? "bg-red-400"
-                      : "bg-transparent";
+
+                    if (ticketsInCurrentMonth.length === 0) {
+                      return (
+                        <div className="text-center py-4">
+                          <p className="text-slate-600 text-sm">
+                            No tickets found in {monthName}, {currentYear}
+                          </p>
+                        </div>
+                      );
+                    }
+
                     return (
-                      <div className="relative group flex flex-col items-center justify-center w-full h-full">
+                      <div className="space-y-3">
                         <div
-                          className={`mt-1 w-2 h-2 rounded-full ${dotColor}`}
-                        />
-                        {/* Tooltip only for ticket dates */}
-                        {hasTickets && (
-                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 px-2 py-1 bg-slate-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-all duration-150 pointer-events-none whitespace-nowrap z-20 min-w-max">
-                            <div className="text-center">
-                              <div className="font-medium text-red-200 mb-0.5">
-                                {bookingsForDate.length} ticket
-                                {bookingsForDate.length > 1 ? "s" : ""}
-                              </div>
+                          className="bg-red-50 border border-red-200 rounded-lg p-3 cursor-pointer hover:bg-red-100 transition-colors"
+                          onClick={() => {
+                            setSelectedCalendarDate(new Date());
+                            setCalendarBookings(ticketsInCurrentMonth);
+                            setModalOpen(true);
+                          }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-red-800 font-medium">
+                                {ticketsInCurrentMonth.length} ticket
+                                {ticketsInCurrentMonth.length > 1
+                                  ? "s"
+                                  : ""}{" "}
+                                found
+                              </p>
+                              <p className="text-red-600 text-sm">
+                                in {monthName}, {currentYear}
+                              </p>
                             </div>
-                            {/* Arrow */}
-                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-3 border-r-3 border-t-3 border-transparent border-t-slate-900"></div>
+                            <svg
+                              className="w-5 h-5 text-red-600"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 5l7 7-7 7"
+                              />
+                            </svg>
                           </div>
-                        )}
+                        </div>
                       </div>
                     );
-                  }
-                  return null;
-                }}
-              />
-              <div className="mt-4">
-                <span className="text-xs text-slate-500">
-                  Click on a date to see your bookings for that day.
-                </span>
+                  })()}
+                </div>
               </div>
             </div>
           )}
