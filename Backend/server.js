@@ -4,6 +4,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const mongoose = require("mongoose");
+const compression = require('compression');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -24,6 +25,7 @@ mongoose
 app.use(helmet());
 app.use(morgan("combined"));
 app.use(express.json());
+app.use(compression());
 
 /* ───────────  CORS configuration  ─────────── */
 const allowedProd = [
