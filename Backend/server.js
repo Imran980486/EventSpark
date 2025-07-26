@@ -29,6 +29,7 @@ app.use(express.json());
 const allowedProd = [
   "https://event-spark-self.vercel.app",
   "https://event-spark-prod.vercel.app",
+  "http://localhost:3000/"
 ];
 
 app.use(
