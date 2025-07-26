@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Suspense, lazy } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -6,20 +6,21 @@ import {
   useNavigate,
   useLocation,
 } from "react-router-dom";
-import Register from "./pages/Register";
-import Login from "./pages/Login";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import LandingPage from "./components/LandingPage";
-import EventDetails from "./pages/EventDetails";
-import Booking from "./pages/Booking";
-import Payment from "./pages/Payment";
-import BookingConfirmation from "./pages/BookingConfirmation";
 import axios from "axios";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import ProfilePage from "./pages/ProfilePage";
-import OrganizerEventDetails from "./pages/OrganizerEventDetails";
+// Lazy load all major pages and dashboards
+const Register = lazy(() => import("./pages/Register"));
+const Login = lazy(() => import("./pages/Login"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const LandingPage = lazy(() => import("./components/LandingPage"));
+const EventDetails = lazy(() => import("./pages/EventDetails"));
+const Booking = lazy(() => import("./pages/Booking"));
+const Payment = lazy(() => import("./pages/Payment"));
+const BookingConfirmation = lazy(() => import("./pages/BookingConfirmation"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const OrganizerEventDetails = lazy(() => import("./pages/OrganizerEventDetails"));
 
 function App() {
   const [user, setUser] = useState(null);
@@ -65,6 +66,13 @@ function App() {
     <>
       <ToastContainer position="top-right" autoClose={3000} />
       <BrowserRouter>
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            </div>
+          }
+        >
         <Routes>
           <Route
             path="/"
@@ -100,45 +108,14 @@ function App() {
               )
             }
           />
-          <Route
-            path="/event/:eventId"
-            element={user ? <EventDetails /> : <Login setUser={setUser} />}
-          />
-          <Route
-            path="/organizer/event/:eventId"
-            element={
-              user ? <OrganizerEventDetails /> : <Login setUser={setUser} />
-            }
-          />
-          <Route
-            path="/booking/:eventId"
-            element={user ? <Booking /> : <Login setUser={setUser} />}
-          />
-          <Route
-            path="/payment/:bookingId"
-            element={user ? <Payment /> : <Login setUser={setUser} />}
-          />
-          <Route
-            path="/booking-confirmation/:bookingId"
-            element={
-              user ? (
-                <BookingConfirmation user={user} />
-              ) : (
-                <Login setUser={setUser} />
-              )
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              user ? (
-                <ProfilePage user={user} setUser={setUser} />
-              ) : (
-                <Login setUser={setUser} />
-              )
-            }
-          />
+          <Route path="/event/:eventId" element={<EventDetails />} />
+          <Route path="/booking/:eventId" element={<Booking />} />
+          <Route path="/payment/:bookingId" element={<Payment />} />
+          <Route path="/booking-confirmation/:bookingId" element={<BookingConfirmation user={user} />} />
+          <Route path="/profile" element={<ProfilePage user={user} setUser={setUser} />} />
+            <Route path="/organizer/event/:eventId" element={<OrganizerEventDetails />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </>
   );
