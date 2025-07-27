@@ -4,23 +4,9 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const mongoose = require("mongoose");
-const compression = require('compression');
-const rateLimit = require('express-rate-limit');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
-
-// Rate limiting configuration
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
-  message: {
-    success: false,
-    message: 'Too many requests from this IP, please try again in a few minutes.'
-  },
-  standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-  legacyHeaders: false, // Disable the `X-RateLimit-*` headers
-});
 
 // MongoDB Connection
 mongoose
@@ -38,14 +24,11 @@ mongoose
 app.use(helmet());
 app.use(morgan("combined"));
 app.use(express.json());
-app.use(compression());
-//app.use('/api/', limiter);
 
 /* ───────────  CORS configuration  ─────────── */
 const allowedProd = [
   "https://event-spark-self.vercel.app",
   "https://event-spark-prod.vercel.app",
-  "http://localhost:3000/"
 ];
 
 app.use(

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import ReactModal from "react-modal";
 import AddEventModal from "./AddEventModal";
 import EditEventModal from "./EditEventModal";
@@ -88,7 +88,7 @@ const OrganizerPanel = ({ user }) => {
   }, []);
 
   // Add event handler
-  const handleAddEvent = useCallback(async (formData) => {
+  const handleAddEvent = async (formData) => {
     try {
       await createEvent(formData);
       setShowAddModal(false);
@@ -97,10 +97,10 @@ const OrganizerPanel = ({ user }) => {
     } catch (err) {
       toast.error("Failed to create event");
     }
-  }, []);
+  };
 
   // Edit event handler
-  const handleEditEventSubmit = useCallback(async (formData) => {
+  const handleEditEventSubmit = async (formData) => {
     try {
       await updateEvent(selectedEvent._id, formData);
       setShowEditModal(false);
@@ -110,10 +110,10 @@ const OrganizerPanel = ({ user }) => {
     } catch (err) {
       toast.error("Failed to update event");
     }
-  }, [selectedEvent]);
+  };
 
   // Delete event handler
-  const handleDeleteEventConfirm = useCallback(async () => {
+  const handleDeleteEventConfirm = async () => {
     try {
       await deleteEvent(selectedEvent._id);
       setShowDeleteModal(false);
@@ -123,10 +123,10 @@ const OrganizerPanel = ({ user }) => {
     } catch (err) {
       toast.error("Failed to delete event");
     }
-  }, [selectedEvent]);
+  };
 
   // Sell tickets handler (for testing)
-  const handleSellTickets = useCallback(async (event) => {
+  const handleSellTickets = async (event) => {
     try {
       const response = await fetch(
         `${process.env.REACT_APP_API_URL}/api/events/${event._id}/sell-tickets`,
@@ -150,47 +150,38 @@ const OrganizerPanel = ({ user }) => {
     } catch (err) {
       toast.error("Failed to sell ticket");
     }
-  }, []);
+  };
 
-  // Memoized KPI calculations
-  const kpis = useMemo(() => {
-    const now = new Date();
-    const totalEvents = events.length;
-    const activeEvents = events.filter((e) => {
-      if (!e.date) return false;
-      // Combine date and time for accurate comparison
-      const eventDateTime = new Date(`${e.date}T${e.time || "00:00"}`);
-      return eventDateTime > now;
-    }).length;
-    const totalRevenue = events.reduce(
-      (sum, e) => sum + (typeof e.revenue === "number" ? e.revenue : 0),
-      0
-    );
-    const totalAttendees = events.reduce(
-      (sum, e) =>
-        sum +
-        (Array.isArray(e.attendees) ? e.attendees.length : e.attendees ?? 0),
-      0
-    );
-
-    return {
-      totalEvents,
-      activeEvents,
-      totalRevenue,
-      totalAttendees
-    };
-  }, [events]);
+  // Calculate KPIs
+  const now = new Date();
+  const totalEvents = events.length;
+  const activeEvents = events.filter((e) => {
+    if (!e.date) return false;
+    // Combine date and time for accurate comparison
+    const eventDateTime = new Date(`${e.date}T${e.time || "00:00"}`);
+    return eventDateTime > now;
+  }).length;
+  const totalRevenue = events.reduce(
+    (sum, e) => sum + (typeof e.revenue === "number" ? e.revenue : 0),
+    0
+  );
+  const totalAttendees = events.reduce(
+    (sum, e) =>
+      sum +
+      (Array.isArray(e.attendees) ? e.attendees.length : e.attendees ?? 0),
+    0
+  );
 
   const stats = [
-    { title: "Total Events", value: kpis.totalEvents },
+    { title: "Total Events", value: events.length },
     {
       title: "Active Events",
-      value: kpis.activeEvents,
+      value: events.filter((e) => e.status === "active").length,
     },
-    { title: "Total Revenue", value: `$${kpis.totalRevenue.toLocaleString()}` },
+    { title: "Total Revenue", value: `$${totalRevenue.toLocaleString()}` },
     {
       title: "Total Attendees",
-      value: kpis.totalAttendees,
+      value: events.reduce((sum, e) => sum + (e.attendees || 0), 0),
     },
   ];
 
@@ -217,21 +208,19 @@ const OrganizerPanel = ({ user }) => {
     }
   };
 
-  // Memoized filtered events for search
-  const filteredEvents = useMemo(() => {
-    return events.filter((ev) => {
-      const search = eventSearch.toLowerCase();
-      return (
-        ev.name?.toLowerCase().includes(search) ||
-        ev.description?.toLowerCase().includes(search) ||
-        ev.venue?.toLowerCase().includes(search) ||
-        (ev.organizer?.name?.toLowerCase() || "").includes(search) ||
-        (ev.organizer?.email?.toLowerCase() || "").includes(search) ||
-        (ev.createdBy?.name?.toLowerCase() || "").includes(search) ||
-        (ev.createdBy?.email?.toLowerCase() || "").includes(search)
-      );
-    });
-  }, [events, eventSearch]);
+  // Filter events for search
+  const filteredEvents = events.filter((ev) => {
+    const search = eventSearch.toLowerCase();
+    return (
+      ev.name?.toLowerCase().includes(search) ||
+      ev.description?.toLowerCase().includes(search) ||
+      ev.venue?.toLowerCase().includes(search) ||
+      (ev.organizer?.name?.toLowerCase() || "").includes(search) ||
+      (ev.organizer?.email?.toLowerCase() || "").includes(search) ||
+      (ev.createdBy?.name?.toLowerCase() || "").includes(search) ||
+      (ev.createdBy?.email?.toLowerCase() || "").includes(search)
+    );
+  });
 
   return (
     <>

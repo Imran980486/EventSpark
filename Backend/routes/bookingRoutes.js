@@ -67,7 +67,7 @@ router.post("/create", auth, async (req, res) => {
     const userId = req.user.id;
 
     // Validate event exists
-    const event = await Event.findById(eventId).lean();
+    const event = await Event.findById(eventId);
     if (!event) {
       return res.status(404).json({ message: "Event not found" });
     }
@@ -77,7 +77,7 @@ router.post("/create", auth, async (req, res) => {
       eventId,
       seatNumber,
       status: "active",
-    }).lean();
+    });
 
     if (existingBooking) {
       return res.status(400).json({ message: "Seat is already booked" });
@@ -257,10 +257,8 @@ router.post("/bulk-payment", auth, async (req, res) => {
     // Get all bookings
     const bookings = await Booking.find({
       _id: { $in: bookingIds },
-    })
-      .select('userId eventId seatNumber ticketPrice paymentStatus status')
-      .populate("eventId")
-      .lean();
+      userId: req.user.id,
+    }).populate("eventId");
 
     if (bookings.length !== bookingIds.length) {
       return res.status(400).json({ message: "Some bookings not found" });

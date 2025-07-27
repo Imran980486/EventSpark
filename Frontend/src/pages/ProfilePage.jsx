@@ -9,7 +9,6 @@ import Logo from "../components/Logo";
 import ReactModal from "react-modal";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import SkeletonCard from "../components/SkeletonCard";
 
 const PenIcon = ({ className }) => (
   <svg
@@ -540,9 +539,7 @@ const ProfilePage = ({ user, setUser }) => {
         {/* My Bookings */}
         {showCurrent &&
           (bookingsLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[...Array(4)].map((_, i) => <SkeletonCard key={i} height={220} />)}
-            </div>
+            <div className="text-blue-600">Loading bookings...</div>
           ) : bookingsError ? (
             <div className="text-red-600">{bookingsError}</div>
           ) : currentBookings.length === 0 ? (
@@ -681,9 +678,7 @@ const ProfilePage = ({ user, setUser }) => {
         {/* Previous Bookings */}
         {showPrevious &&
           (bookingsLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[...Array(4)].map((_, i) => <SkeletonCard key={i} height={220} />)}
-            </div>
+            <div className="text-blue-600">Loading bookings...</div>
           ) : bookingsError ? (
             <div className="text-red-600">{bookingsError}</div>
           ) : previousBookings.length === 0 ? (
@@ -765,9 +760,7 @@ const ProfilePage = ({ user, setUser }) => {
         {/* Cancelled Tickets */}
         {showCancelled &&
           (bookingsLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[...Array(4)].map((_, i) => <SkeletonCard key={i} height={220} />)}
-            </div>
+            <div className="text-blue-600">Loading bookings...</div>
           ) : bookingsError ? (
             <div className="text-red-600">{bookingsError}</div>
           ) : cancelledBookings.length === 0 ? (
