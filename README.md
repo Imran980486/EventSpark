@@ -1,245 +1,392 @@
-# EventSpark Calculator Project
+# 🎉 EventSpark - Event Management Platform
 
-A simple calculator application demonstrating full-stack development with Express.js backend and React frontend, featuring complete CI/CD pipeline with GitHub Actions.
+A comprehensive full-stack event management platform that enables users to create, discover, and book events with advanced features like dynamic pricing, QR code tickets, and role-based access control.
 
-## Project Structure
+![EventSpark Logo](https://img.shields.io/badge/EventSpark-Platform-blue?style=for-the-badge&logo=react)
+![Node.js](https://img.shields.io/badge/Node.js-18+-green?style=for-the-badge&logo=node.js)
+![React](https://img.shields.io/badge/React-18-blue?style=for-the-badge&logo=react)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-green?style=for-the-badge&logo=mongodb)
+
+## 🚀 Live Demo
+
+- **Frontend**: [EventSpark Production](https://event-spark-prod.vercel.app)
+- **Backend API**: [EventSpark API](https://eventspark-backend.onrender.com)
+
+## 📋 Table of Contents
+
+- [Features](#-features)
+- [Tech Stack](#-tech-stack)
+- [Project Structure](#-project-structure)
+- [Getting Started](#-getting-started)
+- [API Documentation](#-api-documentation)
+- [Deployment](#-deployment)
+- [Contributing](#-contributing)
+- [License](#-license)
+
+## ✨ Features
+
+### 🎫 Event Management
+- **Create & Manage Events** with rich details and image uploads
+- **Dynamic Pricing** based on seat availability and demand
+- **Real-time Seat Management** with availability tracking
+- **Event Approval Workflow** for organizers and admins
+- **Calendar Integration** for event scheduling
+
+### 👥 User Roles & Access
+- **Attendees**: Browse events, book tickets, manage bookings
+- **Organizers**: Create events, manage sales, view analytics
+- **Administrators**: Approve events, manage users, system oversight
+
+### 💳 Booking & Payment
+- **Seat Selection** with visual interface
+- **Multiple Payment Methods** support
+- **QR Code Tickets** for secure entry
+- **Booking Management** with cancellation options
+- **Bulk Booking** for multiple seats
+
+### 🔐 Security & Authentication
+- **JWT-based Authentication** with secure token management
+- **Email Verification** with OTP system
+- **Password Reset** functionality
+- **Role-based Access Control** (RBAC)
+- **Profile Management** with image uploads
+
+### 📊 Analytics & Reporting
+- **Revenue Tracking** for organizers
+- **Event Analytics** with detailed metrics
+- **User Management** for administrators
+- **Export Reports** in Excel format
+- **Real-time Dashboard** updates
+
+## 🛠️ Tech Stack
+
+### Backend
+- **Runtime**: Node.js 18+
+- **Framework**: Express.js
+- **Database**: MongoDB with Mongoose ODM
+- **Authentication**: JWT + bcrypt
+- **Email**: Nodemailer with OTP
+- **File Storage**: AWS S3
+- **Testing**: Jest + Supertest
+- **Security**: Helmet.js, CORS, Morgan
+
+### Frontend
+- **Framework**: React 18 with React Router
+- **Styling**: Tailwind CSS
+- **HTTP Client**: Axios
+- **UI Components**: React Modal, Toastify
+- **QR Codes**: React QR Code
+- **Date Handling**: React DatePicker, Calendar
+- **Testing**: Jest + React Testing Library
+
+### DevOps & Deployment
+- **CI/CD**: GitHub Actions
+- **Backend Hosting**: Render
+- **Frontend Hosting**: Vercel
+- **Database**: MongoDB Atlas
+- **Containerization**: Docker
+
+## 📁 Project Structure
 
 ```
 EventSpark/
-├── Backend/                 # Express.js Application
-│   ├── services/
-│   │   └── calculatorService.js
-│   ├── routes/
-│   │   ├── calculatorRoutes.js
+├── Backend/                    # Express.js Backend
+│   ├── middleware/             # Authentication middleware
+│   ├── models/                 # MongoDB schemas
+│   │   ├── User.js
+│   │   ├── Events.js
+│   │   └── Booking.js
+│   ├── routes/                 # API routes
+│   │   ├── authRoutes.js
+│   │   ├── eventRoutes.js
+│   │   ├── bookingRoutes.js
 │   │   └── healthRoutes.js
-│   ├── tests/
-│   │   └── calculatorService.test.js
-│   ├── server.js
-│   ├── package.json
-│   ├── Dockerfile
-│   └── render.yaml
-├── Frontend/                # React Application
-│   ├── public/
+│   ├── services/               # Business logic
+│   │   ├── authService.js
+│   │   ├── emailService.js
+│   │   └── eventServices.js
+│   ├── scripts/                # Utility scripts
+│   ├── tests/                  # Unit tests
+│   ├── server.js               # Main server file
+│   ├── Dockerfile              # Container configuration
+│   └── render.yaml             # Render deployment config
+├── Frontend/                   # React Frontend
 │   ├── src/
-│   │   ├── components/
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   ├── index.js
-│   │   └── index.css
-│   ├── package.json
-│   └── vercel.json
-├── .github/
+│   │   ├── components/         # React components
+│   │   │   ├── UserDashboard.js
+│   │   │   ├── OrganizerPanel.js
+│   │   │   ├── AdminDashboard.js
+│   │   │   └── ...
+│   │   ├── pages/              # Page components
+│   │   │   ├── Login.jsx
+│   │   │   ├── Register.jsx
+│   │   │   ├── EventDetails.jsx
+│   │   │   └── ...
+│   │   ├── api/                # API client functions
+│   │   ├── styles/             # CSS styles
+│   │   └── App.jsx             # Main app component
+│   ├── public/                 # Static assets
+│   └── package.json
+├── .github/                    # GitHub Actions workflows
 │   └── workflows/
-│       ├── backend-dev.yml
-│       ├── backend-prod.yml
-│       ├── frontend-dev.yml
-│       └── frontend-prod.yml
-├── README.md
-└── DEPLOYMENT.md
+├── README.md                   # This file
+└── DEPLOYMENT.md              # Deployment guide
 ```
 
-## Features
+## 🚀 Getting Started
 
-- **Backend (Express.js)**:
+### Prerequisites
 
-  - RESTful API endpoints for calculator operations
-  - Support for addition, subtraction, multiplication, and division
-  - Error handling for invalid operations (e.g., division by zero)
-  - CORS configuration for frontend communication
-  - Comprehensive unit tests with Jest
-  - Security headers with Helmet.js
-  - Request logging with Morgan
+- **Node.js** 18 or higher
+- **npm** or **yarn**
+- **MongoDB** (local or Atlas)
+- **Git**
 
-- **Frontend (React)**:
+### Local Development Setup
 
-  - Modern, responsive UI with beautiful styling
-  - Real-time calculation with backend integration
-  - Error handling and loading states
-  - Mobile-friendly design
-  - Component testing with Jest and React Testing Library
+#### 1. Clone the Repository
 
-- **CI/CD Pipeline**:
-  - GitHub Actions workflows for both development and production
-  - Automated testing and deployment
-  - Separate environments for dev and prod
-  - Backend deployment to Render
-  - Frontend deployment to Vercel
-
-## Branch Strategy
-
-- **`dev` branch**: Development environment
-- **`main` branch**: Production environment
-
-## Prerequisites
-
-- Node.js 18 or higher
-- npm
-- GitHub account
-- Render account (for backend deployment)
-- Vercel account (for frontend deployment)
-
-## Local Development Setup
-
-### Backend Setup
-
-1. Navigate to the Backend directory:
-
-   ```bash
-   cd Backend
-   ```
-
-2. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-3. Run the Express.js application:
-   ```bash
-   npm start
-   ```
-
-The backend will start on `http://localhost:8080`
-
-### Frontend Setup
-
-1. Navigate to the Frontend directory:
-
-   ```bash
-   cd Frontend
-   ```
-
-2. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-3. Start the React development server:
-   ```bash
-   npm start
-   ```
-
-The frontend will start on `http://localhost:3000`
-
-## CI/CD Deployment
-
-For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
-
-### Quick Setup:
-
-1. **Push to GitHub**: Create a repository and push your code
-2. **Configure Secrets**: Add required secrets in GitHub repository settings
-3. **Set up Render**: Create two web services for backend deployment
-4. **Set up Vercel**: Create two projects for frontend deployment
-5. **Configure Environment Variables**: Set up environment-specific variables
-
-### Workflow:
-
-- **Development**: Push to `dev` branch → Automatic deployment to dev environments
-- **Production**: Merge to `main` branch → Automatic deployment to production environments
-
-## API Endpoints
-
-### POST `/api/calculator/calculate`
-
-Performs mathematical calculations.
-
-**Request Body:**
-
-```json
-{
-  "num1": 10,
-  "num2": 5,
-  "operation": "+"
-}
+```bash
+git clone https://github.com/yourusername/eventspark.git
+cd eventspark
 ```
 
-**Response:**
+#### 2. Backend Setup
 
-```json
-{
-  "result": 15.0,
-  "message": "Success"
-}
+```bash
+# Navigate to backend directory
+cd Backend
+
+# Install dependencies
+npm install
+
+# Create environment file
+cp env.example .env
+
+# Configure your .env file with:
+# - MongoDB connection string
+# - JWT secret
+# - Email configuration
+# - AWS S3 credentials (optional)
+
+# Start development server
+npm run dev
 ```
 
-### GET `/api/health`
+The backend will be available at `http://localhost:8080`
 
-Health check endpoint.
+#### 3. Frontend Setup
 
-**Response:**
+```bash
+# Navigate to frontend directory
+cd Frontend
 
+# Install dependencies
+npm install
+
+# Create environment file
+echo "REACT_APP_API_URL=http://localhost:8080" > .env
+
+# Start development server
+npm start
 ```
-Calculator Backend is running!
+
+The frontend will be available at `http://localhost:3000`
+
+### Environment Variables
+
+#### Backend (.env)
+```env
+# Server Configuration
+PORT=8080
+
+# MongoDB Configuration
+MONGODB_URI=mongodb://localhost:27017/eventspark-dev
+
+# JWT Configuration
+JWT_SECRET=your-super-secret-jwt-key-here
+
+# Email Configuration (Gmail)
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASSWORD=your-app-password
+
+# AWS S3 (Optional)
+AWS_ACCESS_KEY_ID=your-access-key
+AWS_SECRET_ACCESS_KEY=your-secret-key
+AWS_S3_BUCKET=your-bucket-name
 ```
 
-## Supported Operations
+#### Frontend (.env)
+```env
+REACT_APP_API_URL=http://localhost:8080
+```
 
-- `+` or `add` - Addition
-- `-` or `subtract` - Subtraction
-- `*` or `multiply` - Multiplication
-- `/` or `divide` - Division
+## 📚 API Documentation
 
-## How to Use
+### Authentication Endpoints
 
-1. Start both the backend and frontend servers (or use deployed versions)
-2. Open your browser and navigate to the frontend URL
-3. Enter two numbers in the input fields
-4. Select an operation using the operation buttons
-5. Click "Calculate" to perform the calculation
-6. The result will be displayed below the calculator
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/auth/signup` | Register new user |
+| `POST` | `/api/auth/signin` | User login |
+| `POST` | `/api/auth/forgot-password` | Request password reset |
+| `POST` | `/api/auth/reset-password` | Reset password with OTP |
+| `GET` | `/api/auth/profile` | Get user profile |
+| `PATCH` | `/api/auth/profile` | Update user profile |
 
-## Testing
+### Event Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/events` | List all events |
+| `POST` | `/api/events` | Create new event |
+| `GET` | `/api/events/:id` | Get event details |
+| `PUT` | `/api/events/:id` | Update event |
+| `DELETE` | `/api/events/:id` | Delete event |
+| `GET` | `/api/events/organizer/:id` | Get organizer events |
+
+### Booking Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/bookings/create` | Create booking |
+| `GET` | `/api/bookings/my` | Get user bookings |
+| `POST` | `/api/bookings/:id/payment` | Process payment |
+| `GET` | `/api/bookings/event/:id/seats` | Get available seats |
+
+### Example API Usage
+
+#### Register a new user
+```bash
+curl -X POST http://localhost:8080/api/auth/signup \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "password": "password123",
+    "phoneNumber": "+1234567890",
+    "role": "user"
+  }'
+```
+
+#### Create an event
+```bash
+curl -X POST http://localhost:8080/api/events \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Tech Conference 2024",
+    "description": "Annual technology conference",
+    "date": "2024-12-15",
+    "time": "09:00",
+    "venue": "Convention Center",
+    "category": "Technology",
+    "totalSeats": 100,
+    "ticketPrice": 50
+  }'
+```
+
+## 🧪 Testing
 
 ### Backend Tests
-
 ```bash
 cd Backend
 npm test
 ```
 
 ### Frontend Tests
-
 ```bash
 cd Frontend
 npm test
 ```
 
-## Error Handling
+### Run All Tests
+```bash
+# Backend tests
+cd Backend && npm test
 
-The application handles various error scenarios:
+# Frontend tests
+cd Frontend && npm test
+```
 
-- Division by zero
-- Invalid operations
-- Network connectivity issues
-- Missing input validation
+## 🚀 Deployment
 
-## Technologies Used
+For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
-- **Backend**: Express.js, Node.js 18, Jest, Helmet.js, Morgan
-- **Frontend**: React 18, Axios, CSS3, Jest, React Testing Library
-- **Communication**: RESTful API with JSON
-- **CI/CD**: GitHub Actions, Render, Vercel
-- **Testing**: Jest, React Testing Library
+### Quick Deployment
 
-## Development
+1. **Backend (Render)**
+   - Connect GitHub repository to Render
+   - Set environment variables
+   - Deploy automatically on push to main
 
-To modify the calculator:
+2. **Frontend (Vercel)**
+   - Import project to Vercel
+   - Configure build settings
+   - Set environment variables
+   - Deploy automatically
 
-- Add new operations in `services/calculatorService.js`
-- Update the frontend operation buttons in `Calculator.js`
-- Modify styling in the respective CSS files
-- Add tests for new functionality
+### Environment Variables for Production
 
-## Troubleshooting
+#### Backend (Render)
+```env
+NODE_ENV=production
+MONGODB_URI=your-mongodb-atlas-uri
+JWT_SECRET=your-production-jwt-secret
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASSWORD=your-app-password
+```
 
-1. **Backend won't start**: Ensure Node.js 18+ is installed and run `npm install`
-2. **Frontend won't start**: Ensure Node.js 16+ is installed and run `npm install`
-3. **Connection errors**: Verify both servers are running and check CORS configuration
-4. **Port conflicts**: Change ports in `server.js` (backend) or `package.json` (frontend)
-5. **CI/CD issues**: Check GitHub Actions logs and verify secrets configuration
+#### Frontend (Vercel)
+```env
+REACT_APP_API_URL=https://your-backend-url.onrender.com
+```
 
-## License
+## 🤝 Contributing
 
-This project is created as a sample for EventSpark development.
+We welcome contributions! Please follow these steps:
+
+1. **Fork** the repository
+2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
+3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
+4. **Push** to the branch (`git push origin feature/amazing-feature`)
+5. **Open** a Pull Request
+
+### Development Guidelines
+
+- Follow the existing code style
+- Add tests for new features
+- Update documentation as needed
+- Ensure all tests pass before submitting
+
+## 📝 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- **React Team** for the amazing frontend framework
+- **Express.js Team** for the robust backend framework
+- **MongoDB Team** for the flexible database
+- **Tailwind CSS** for the beautiful styling system
+- **All Contributors** who helped make this project better
+
+## 📞 Support
+
+If you have any questions or need help:
+
+- **Issues**: [GitHub Issues](https://github.com/yourusername/eventspark/issues)
+- **Email**: support@eventspark.com
+- **Documentation**: [EventSpark Docs](https://docs.eventspark.com)
+
+---
+
+<div align="center">
+
+**Made with ❤️ by the EventSpark Team**
+
+[![GitHub stars](https://img.shields.io/github/stars/yourusername/eventspark?style=social)](https://github.com/yourusername/eventspark)
+[![GitHub forks](https://img.shields.io/github/forks/yourusername/eventspark?style=social)](https://github.com/yourusername/eventspark)
+[![GitHub issues](https://img.shields.io/github/issues/yourusername/eventspark)](https://github.com/yourusername/eventspark/issues)
+
+</div>
