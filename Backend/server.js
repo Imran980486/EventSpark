@@ -4,6 +4,8 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const mongoose = require("mongoose");
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpecs = require("./config/swagger");
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -50,6 +52,23 @@ app.use(
     credentials: true, // set to true only if you send cookies / auth headers
   })
 );
+
+/* ───────────  Swagger UI  ─────────── */
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpecs, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: "EventSpark API Documentation",
+  customfavIcon: "/favicon.ico",
+  swaggerOptions: {
+    persistAuthorization: true,
+    displayRequestDuration: true,
+    filter: true,
+    showRequestHeaders: true,
+    showCommonExtensions: true,
+    docExpansion: 'none',
+    defaultModelsExpandDepth: 2,
+    defaultModelExpandDepth: 2
+  }
+}));
 
 /* ───────────  Routes  ─────────── */
 app.use("/api/auth", require("./routes/authRoutes"));

@@ -1,4 +1,4 @@
-# 🎉 EventSpark - Event Management Platform
+# EventSpark - Event Management Platform
 
 A comprehensive full-stack event management platform that enables users to create, discover, and book events with advanced features like dynamic pricing, QR code tickets, and role-based access control.
 
@@ -7,12 +7,12 @@ A comprehensive full-stack event management platform that enables users to creat
 ![React](https://img.shields.io/badge/React-18-blue?style=for-the-badge&logo=react)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-green?style=for-the-badge&logo=mongodb)
 
-## 🚀 Live Demo
+## Live Demo
 
 - **Frontend**: [EventSpark Production](https://event-spark-prod.vercel.app)
 - **Backend API**: [EventSpark API](https://eventspark-backend.onrender.com)
 
-## 📋 Table of Contents
+## Table of Contents
 
 - [Features](#-features)
 - [Tech Stack](#-tech-stack)
@@ -23,42 +23,42 @@ A comprehensive full-stack event management platform that enables users to creat
 - [Contributing](#-contributing)
 - [License](#-license)
 
-## ✨ Features
+## Features
 
-### 🎫 Event Management
+### Event Management
 - **Create & Manage Events** with rich details and image uploads
 - **Dynamic Pricing** based on seat availability and demand
 - **Real-time Seat Management** with availability tracking
 - **Event Approval Workflow** for organizers and admins
 - **Calendar Integration** for event scheduling
 
-### 👥 User Roles & Access
+### User Roles & Access
 - **Attendees**: Browse events, book tickets, manage bookings
 - **Organizers**: Create events, manage sales, view analytics
 - **Administrators**: Approve events, manage users, system oversight
 
-### 💳 Booking & Payment
+### Booking & Payment
 - **Seat Selection** with visual interface
 - **Multiple Payment Methods** support
 - **QR Code Tickets** for secure entry
 - **Booking Management** with cancellation options
 - **Bulk Booking** for multiple seats
 
-### 🔐 Security & Authentication
+### Security & Authentication
 - **JWT-based Authentication** with secure token management
 - **Email Verification** with OTP system
 - **Password Reset** functionality
 - **Role-based Access Control** (RBAC)
 - **Profile Management** with image uploads
 
-### 📊 Analytics & Reporting
+### Analytics & Reporting
 - **Revenue Tracking** for organizers
 - **Event Analytics** with detailed metrics
 - **User Management** for administrators
 - **Export Reports** in Excel format
 - **Real-time Dashboard** updates
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 ### Backend
 - **Runtime**: Node.js 18+
@@ -86,7 +86,7 @@ A comprehensive full-stack event management platform that enables users to creat
 - **Database**: MongoDB Atlas
 - **Containerization**: Docker
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 EventSpark/
@@ -133,7 +133,7 @@ EventSpark/
 └── DEPLOYMENT.md              # Deployment guide
 ```
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -147,7 +147,7 @@ EventSpark/
 #### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/eventspark.git
+git clone https://github.com/Imran980486/EventSpark.git
 cd eventspark
 ```
 
@@ -221,7 +221,53 @@ AWS_S3_BUCKET=your-bucket-name
 REACT_APP_API_URL=http://localhost:8080
 ```
 
-## 📚 API Documentation
+## API Documentation
+
+### Interactive API Documentation
+
+EventSpark includes comprehensive **Swagger UI** documentation that provides:
+
+- **Interactive API Explorer**: Test endpoints directly from the browser
+- **Request/Response Examples**: See exactly what data to send and receive
+- **Authentication**: Built-in JWT token support for testing protected endpoints
+- **Schema Definitions**: Complete data models for all entities
+- **Error Responses**: Detailed error codes and messages
+
+#### Accessing the API Documentation
+
+**Development:**
+```
+http://localhost:8080/api-docs
+```
+
+**Production:**
+```
+https://eventspark-backend.onrender.com/api-docs
+```
+
+#### Features of the Swagger Documentation
+
+1. **Authentication Support**
+   - Click the "Authorize" button to add your JWT token
+   - Test protected endpoints with real authentication
+   - Token persists across requests
+
+2. **Interactive Testing**
+   - Try out any endpoint directly from the browser
+   - See real-time responses
+   - Validate request/response schemas
+
+3. **Complete Coverage**
+   - All authentication endpoints
+   - Event management APIs
+   - Booking and payment endpoints
+   - Health check endpoints
+
+4. **Schema Definitions**
+   - User model with all fields
+   - Event model with pricing and status
+   - Booking model with QR codes
+   - Error response formats
 
 ### Authentication Endpoints
 
@@ -286,7 +332,7 @@ curl -X POST http://localhost:8080/api/events \
   }'
 ```
 
-## 🧪 Testing
+## Testing
 
 ### Backend Tests
 ```bash
@@ -309,7 +355,7 @@ cd Backend && npm test
 cd Frontend && npm test
 ```
 
-## 🚀 Deployment
+## Deployment
 
 For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
@@ -335,6 +381,11 @@ MONGODB_URI=your-mongodb-atlas-uri
 JWT_SECRET=your-production-jwt-secret
 EMAIL_USER=your-email@gmail.com
 EMAIL_PASSWORD=your-app-password
+AWS_ACCESS_KEY_ID=KEY_ID
+AWS_SECRET_ACCESS_KEY=AceesKey
+AWS_REGION=Region
+AWS_S3_BUCKET=bucketDetail
+
 ```
 
 #### Frontend (Vercel)
@@ -342,7 +393,7 @@ EMAIL_PASSWORD=your-app-password
 REACT_APP_API_URL=https://your-backend-url.onrender.com
 ```
 
-## 🤝 Contributing
+## Contributing
 
 We welcome contributions! Please follow these steps:
 
@@ -359,23 +410,20 @@ We welcome contributions! Please follow these steps:
 - Update documentation as needed
 - Ensure all tests pass before submitting
 
-## 📝 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - **React Team** for the amazing frontend framework
 - **Express.js Team** for the robust backend framework
 - **MongoDB Team** for the flexible database
 - **Tailwind CSS** for the beautiful styling system
-- **All Contributors** who helped make this project better
+- **All Contributors** who helped make this project better - Hasib Zaman, Shray Moza, Imran Khalid Khan, Abhay Lohani, Mency Maheshkumar Christian
 
-## 📞 Support
+## Support
 
 If you have any questions or need help:
 
-- **Issues**: [GitHub Issues](https://github.com/yourusername/eventspark/issues)
+- **Issues**: [GitHub Issues](https://github.com/Imran980486/eventspark/issues)
 - **Email**: support@eventspark.com
 - **Documentation**: [EventSpark Docs](https://docs.eventspark.com)
 
@@ -384,9 +432,9 @@ If you have any questions or need help:
 <div align="center">
 
 **Made with ❤️ by the EventSpark Team**
-
-[![GitHub stars](https://img.shields.io/github/stars/yourusername/eventspark?style=social)](https://github.com/yourusername/eventspark)
-[![GitHub forks](https://img.shields.io/github/forks/yourusername/eventspark?style=social)](https://github.com/yourusername/eventspark)
-[![GitHub issues](https://img.shields.io/github/issues/yourusername/eventspark)](https://github.com/yourusername/eventspark/issues)
+Thank You
+[![GitHub stars](https://img.shields.io/github/stars/Imran980486/eventspark?style=social)](https://github.com/Imran980486/eventspark)
+[![GitHub forks](https://img.shields.io/github/forks/Imran980486/eventspark?style=social)](https://github.com/Imran980486/eventspark)
+[![GitHub issues](https://img.shields.io/github/issues/Imran980486/eventspark)](https://github.com/Imran980486/eventspark/issues)
 
 </div>

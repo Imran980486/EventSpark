@@ -9,6 +9,73 @@ const {
   sendConsolidatedBookingEmail,
 } = require("../services/emailService");
 
+/**
+ * @swagger
+ * /api/bookings/event/{eventId}/seats:
+ *   get:
+ *     summary: Get available seats for an event
+ *     description: Retrieve all seats for an event with their availability status
+ *     tags: [Bookings]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: eventId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Event ID
+ *         example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       200:
+ *         description: Available seats retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     event:
+ *                       $ref: '#/components/schemas/Event'
+ *                     availableSeats:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           seatNumber:
+ *                             type: string
+ *                             example: "A1"
+ *                           isAvailable:
+ *                             type: boolean
+ *                             example: true
+ *                     totalSeats:
+ *                       type: number
+ *                       example: 100
+ *                     soldTickets:
+ *                       type: number
+ *                       example: 25
+ *                     currentPrice:
+ *                       type: number
+ *                       example: 50.00
+ *       404:
+ *         description: Event not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+
 // Get available seats for an event
 router.get("/event/:eventId/seats", auth, async (req, res) => {
   try {
@@ -60,6 +127,73 @@ router.get("/event/:eventId/seats", auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/bookings/create:
+ *   post:
+ *     summary: Create a new booking
+ *     description: Book a seat for an event
+ *     tags: [Bookings]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - eventId
+ *               - seatNumber
+ *             properties:
+ *               eventId:
+ *                 type: string
+ *                 description: ID of the event to book
+ *                 example: "507f1f77bcf86cd799439011"
+ *               seatNumber:
+ *                 type: string
+ *                 description: Seat number to book (e.g., A1, B2)
+ *                 example: "A1"
+ *     responses:
+ *       201:
+ *         description: Booking created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Booking created successfully"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     booking:
+ *                       $ref: '#/components/schemas/Booking'
+ *                     event:
+ *                       $ref: '#/components/schemas/Event'
+ *       400:
+ *         description: Seat already booked or event sold out
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Event not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // Create a new booking
 router.post("/create", auth, async (req, res) => {
   try {
@@ -183,6 +317,81 @@ router.post("/bulk-create", auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/bookings/{bookingId}/payment:
+ *   post:
+ *     summary: Process payment for a booking
+ *     description: Process payment for a specific booking (demo implementation)
+ *     tags: [Bookings]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Booking ID
+ *         example: "507f1f77bcf86cd799439011"
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - paymentMethod
+ *             properties:
+ *               paymentMethod:
+ *                 type: string
+ *                 enum: [credit_card, debit_card, paypal, stripe]
+ *                 description: Payment method to use
+ *                 example: "credit_card"
+ *     responses:
+ *       200:
+ *         description: Payment processed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     booking:
+ *                       $ref: '#/components/schemas/Booking'
+ *                     message:
+ *                       type: string
+ *                       example: "Payment successful! Booking confirmed."
+ *       400:
+ *         description: Payment failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Unauthorized - booking doesn't belong to user
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Booking not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // Process payment (pseudo implementation)
 router.post("/:bookingId/payment", auth, async (req, res) => {
   try {
@@ -245,6 +454,70 @@ router.post("/:bookingId/payment", auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/bookings/bulk-payment:
+ *   post:
+ *     summary: Process bulk payment for multiple bookings
+ *     description: Process payment for multiple bookings at once (demo implementation)
+ *     tags: [Bookings]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - bookingIds
+ *               - paymentMethod
+ *             properties:
+ *               bookingIds:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of booking IDs to process
+ *                 example: ["507f1f77bcf86cd799439011", "507f1f77bcf86cd799439012"]
+ *               paymentMethod:
+ *                 type: string
+ *                 enum: [credit_card, debit_card, paypal, stripe]
+ *                 description: Payment method to use
+ *                 example: "credit_card"
+ *     responses:
+ *       200:
+ *         description: Bulk payment processed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     bookings:
+ *                       type: array
+ *                       items:
+ *                         $ref: '#/components/schemas/Booking'
+ *                     message:
+ *                       type: string
+ *                       example: "Payment successful! All bookings confirmed."
+ *       400:
+ *         description: Invalid booking IDs or payment failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // Process bulk payment for multiple bookings
 router.post("/bulk-payment", auth, async (req, res) => {
   try {
@@ -335,6 +608,37 @@ router.post("/bulk-payment", auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/bookings/my-bookings:
+ *   get:
+ *     summary: Get user's bookings
+ *     description: Retrieve all bookings for the authenticated user
+ *     tags: [Bookings]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: User bookings retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Booking'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // Get user's bookings
 router.get("/my-bookings", auth, async (req, res) => {
   try {
@@ -352,6 +656,37 @@ router.get("/my-bookings", auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/bookings/my:
+ *   get:
+ *     summary: Get user's bookings (alternative endpoint)
+ *     description: Retrieve all bookings for the authenticated user (same as my-bookings)
+ *     tags: [Bookings]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: User bookings retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Booking'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // Get all bookings for the authenticated user
 router.get("/my", auth, async (req, res) => {
   try {
@@ -365,6 +700,55 @@ router.get("/my", auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/bookings/{bookingId}:
+ *   get:
+ *     summary: Get booking details
+ *     description: Retrieve detailed information about a specific booking
+ *     tags: [Bookings]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Booking ID
+ *         example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       200:
+ *         description: Booking details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   $ref: '#/components/schemas/Booking'
+ *       403:
+ *         description: Unauthorized - booking doesn't belong to user
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Booking not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // Get booking details
 router.get("/:bookingId", auth, async (req, res) => {
   try {
@@ -392,6 +776,64 @@ router.get("/:bookingId", auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/bookings/{bookingId}/cancel:
+ *   put:
+ *     summary: Cancel a booking
+ *     description: Cancel a specific booking (only for future events)
+ *     tags: [Bookings]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Booking ID to cancel
+ *         example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       200:
+ *         description: Booking cancelled successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Booking cancelled successfully"
+ *                 data:
+ *                   $ref: '#/components/schemas/Booking'
+ *       400:
+ *         description: Booking already cancelled or event has passed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Unauthorized - booking doesn't belong to user
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Booking not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // Cancel a booking
 router.put("/:bookingId/cancel", auth, async (req, res) => {
   try {
