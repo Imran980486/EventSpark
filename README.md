@@ -424,8 +424,8 @@ We welcome contributions! Please follow these steps:
 If you have any questions or need help:
 
 - **Issues**: [GitHub Issues](https://github.com/Imran980486/eventspark/issues)
-- **Email**: support@eventspark.com
-- **Documentation**: [EventSpark Docs](https://docs.eventspark.com)
+- **Email**: science332@gmail.com
+- **Documentation**: [EventSpark Docs](https://eventspark-backend.onrender.com/api-docs)
 
 ---
 
