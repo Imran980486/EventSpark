@@ -10,7 +10,7 @@ A comprehensive full-stack event management platform that enables users to creat
 ## Live Demo
 
 - **Frontend**: [EventSpark Production](https://event-spark-prod.vercel.app)
-- **Backend API**: [EventSpark API](https://eventspark-backend.onrender.com)
+- **Backend API**: [EventSpark API](https://eventspark-api.onrender.com)
 
 ## Table of Contents
 
@@ -242,7 +242,7 @@ http://localhost:8080/api-docs
 
 **Production:**
 ```
-https://eventspark-backend.onrender.com/api-docs
+https://eventspark-api.onrender.com/api-docs
 ```
 
 #### Features of the Swagger Documentation
@@ -425,7 +425,7 @@ If you have any questions or need help:
 
 - **Issues**: [GitHub Issues](https://github.com/Imran980486/eventspark/issues)
 - **Email**: science332@gmail.com
-- **Documentation**: [EventSpark Docs](https://eventspark-backend.onrender.com/api-docs)
+- **Documentation**: [EventSpark Docs](https://eventspark-api.onrender.com/api-docs)
 
 ---
 
