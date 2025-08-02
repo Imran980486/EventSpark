@@ -37,6 +37,7 @@ class LazyRouteLoader {
     return (req, res, next) => {
       try {
         const router = this.loadRoute(routePath);
+        // Use the router as middleware
         router(req, res, next);
       } catch (error) {
         console.error('Lazy loading error:', error);

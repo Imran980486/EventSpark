@@ -4,7 +4,6 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const mongoose = require("mongoose");
-const lazyLoader = require("./middleware/lazyLoading");
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -52,41 +51,11 @@ app.use(
   })
 );
 
-/* ───────────  Lazy Loading Routes  ─────────── */
-// Apply lazy loading middleware for routes
-app.use("/api/auth", lazyLoader.createLazyMiddleware("./routes/authRoutes"));
-app.use("/api", lazyLoader.createLazyMiddleware("./routes/healthRoutes"));
-app.use("/api/events", lazyLoader.createLazyMiddleware("./routes/eventRoutes"));
-app.use("/api/bookings", lazyLoader.createLazyMiddleware("./routes/bookingRoutes"));
-
-// Performance monitoring endpoint
-app.get("/api/performance", (req, res) => {
-  const stats = lazyLoader.getCacheStats();
-  const memoryUsage = process.memoryUsage();
-  
-  res.json({
-    success: true,
-    data: {
-      routeCache: stats,
-      memoryUsage: {
-        rss: Math.round(memoryUsage.rss / 1024 / 1024) + ' MB',
-        heapTotal: Math.round(memoryUsage.heapTotal / 1024 / 1024) + ' MB',
-        heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024) + ' MB',
-        external: Math.round(memoryUsage.external / 1024 / 1024) + ' MB'
-      },
-      uptime: Math.round(process.uptime()) + ' seconds'
-    }
-  });
-});
-
-// Cache management endpoint
-app.post("/api/performance/clear-cache", (req, res) => {
-  lazyLoader.clearCache();
-  res.json({
-    success: true,
-    message: "Route cache cleared successfully"
-  });
-});
+/* ───────────  Routes  ─────────── */
+app.use("/api/auth", require("./routes/authRoutes"));
+app.use("/api", require("./routes/healthRoutes"));
+app.use("/api/events", require("./routes/eventRoutes"));
+app.use("/api/bookings", require("./routes/bookingRoutes"));
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -107,8 +76,6 @@ app.use("*", (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`EventSpark Auth Backend is running on port ${PORT}!`);
-  console.log(`📊 Performance monitoring available at /api/performance`);
-  console.log(`🧹 Cache management available at /api/performance/clear-cache`);
 });
 
 module.exports = app;
