@@ -1,10 +1,19 @@
-import React, { useState } from "react";
-import AdminDashboard from "./AdminDashboard";
-import OrganizerPanel from "./OrganizerPanel";
-import UserDashboard from "./UserDashboard";
+import React, { useState, Suspense } from "react";
 import Logo from "./Logo";
 import { useNavigate } from "react-router-dom";
 import Footer from "./Footer";
+
+// Lazy load dashboard components
+const AdminDashboard = React.lazy(() => import("./AdminDashboard"));
+const OrganizerPanel = React.lazy(() => import("./OrganizerPanel"));
+const UserDashboard = React.lazy(() => import("./UserDashboard"));
+
+// Loading component for dashboard
+const DashboardLoading = () => (
+  <div className="flex items-center justify-center h-64">
+    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+  </div>
+);
 
 const LandingPage = ({
   userRole = "user",
@@ -18,13 +27,29 @@ const LandingPage = ({
   const renderRoleBasedView = () => {
     switch (userRole) {
       case "admin":
-        return <AdminDashboard />;
+        return (
+          <Suspense fallback={<DashboardLoading />}>
+            <AdminDashboard />
+          </Suspense>
+        );
       case "organizer":
-        return <OrganizerPanel user={user} />;
+        return (
+          <Suspense fallback={<DashboardLoading />}>
+            <OrganizerPanel user={user} />
+          </Suspense>
+        );
       case "user":
-        return <UserDashboard />;
+        return (
+          <Suspense fallback={<DashboardLoading />}>
+            <UserDashboard />
+          </Suspense>
+        );
       default:
-        return <UserDashboard />;
+        return (
+          <Suspense fallback={<DashboardLoading />}>
+            <UserDashboard />
+          </Suspense>
+        );
     }
   };
 
@@ -105,9 +130,7 @@ const LandingPage = ({
       {/* Main Content */}
       <main className="flex-1 w-full md:max-w-7xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-8">
         {isLoading ? (
-          <div className="flex items-center justify-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-          </div>
+          <DashboardLoading />
         ) : (
           renderRoleBasedView()
         )}
