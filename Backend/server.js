@@ -7,6 +7,20 @@ const mongoose = require("mongoose");
 const compression = require('compression');
 const app = express();
 const PORT = process.env.PORT || 8080;
+const rateLimit = require('express-rate-limit');
+
+
+// Rate limiting configuration
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // limit each IP to 100 requests per windowMs
+    message: {
+        success: false,
+        message: 'Too many requests from this IP, please try again in a few minutes.'
+    },
+    standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
+    legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+});
 
 // MongoDB Connection
 mongoose
@@ -57,7 +71,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api", require("./routes/healthRoutes"));
 app.use("/api/events", require("./routes/eventRoutes"));
 app.use("/api/bookings", require("./routes/bookingRoutes"));
-
+app.use('/api/', limiter);
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);
