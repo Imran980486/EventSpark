@@ -9,7 +9,6 @@ import * as XLSX from "xlsx";
 
 // Helper to compare dates without timezone issues
 function isSameDate(date1, date2) {
-  // If date1 is a string (like "2025-07-30"), parse it properly
   let d1;
   if (typeof date1 === "string") {
     const [year, month, day] = date1.split("-").map(Number);

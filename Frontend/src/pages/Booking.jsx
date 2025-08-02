@@ -28,8 +28,7 @@ function CircularSeatMap({ seats, selectedSeats, onSelect }) {
   if (totalSeats > 40) numRings = 4;
   if (totalSeats > 80) numRings = 5;
 
-  // Distribute seats among rings (outer ring has more seats)
-  // Outer rings get more seats for stadium effect
+  // Distribute seats among rings
   const seatsPerRing = [];
   let remaining = totalSeats;
   let base = Math.floor(totalSeats / ((numRings * (numRings + 1)) / 2)); // Triangular number distribution

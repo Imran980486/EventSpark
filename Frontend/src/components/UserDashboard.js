@@ -259,11 +259,8 @@ const UserDashboard = () => {
     );
   };
 
-  // When mapping or filtering events for display (Browse Events, My Tickets, etc.), use:
+  // Filtering events for display
   const approvedEvents = events.filter((ev) => ev.status === "approved");
-  // Use approvedEvents instead of events in all user-facing lists.
-  // For bookings, filter out bookings where event.status !== 'approved'.
-
   return (
     <div className="space-y-6 px-2 w-full" style={{ maxWidth: 1200 }}>
       {/* Page Header */}
