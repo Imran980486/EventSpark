@@ -1,17 +1,9 @@
-/**
- * Simple lazy loading middleware for Express routes
- * Loads route modules only when they are first accessed
- */
+
 class LazyRouteLoader {
   constructor() {
     this.routeCache = new Map();
   }
 
-  /**
-   * Lazy load a route module
-   * @param {string} routePath - Path to the route module
-   * @returns {Function} Express router
-   */
   loadRoute(routePath) {
     if (this.routeCache.has(routePath)) {
       return this.routeCache.get(routePath);
@@ -28,11 +20,6 @@ class LazyRouteLoader {
     }
   }
 
-  /**
-   * Create a lazy loading middleware for a specific route
-   * @param {string} routePath - Path to the route module
-   * @returns {Function} Express middleware
-   */
   createLazyMiddleware(routePath) {
     return (req, res, next) => {
       try {
@@ -50,19 +37,12 @@ class LazyRouteLoader {
     };
   }
 
-  /**
-   * Get cache statistics
-   * @returns {Object} Cache statistics
-   */
   getCacheStats() {
     return {
       cachedRoutes: this.routeCache.size
     };
   }
 
-  /**
-   * Clear route cache
-   */
   clearCache() {
     this.routeCache.clear();
     console.log('🧹 Route cache cleared');

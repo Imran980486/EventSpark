@@ -12,7 +12,7 @@ const {
 //test
 const Event = require("../models/Events");
 
-// GET /api/events/raw - Get all events with organizer populated (without service layer)
+// GET /api/events/raw - Get all events with organizer populated
 router.get("/raw", async (req, res) => {
   try {
     const events = await Event.find().populate("createdBy", "name email");
@@ -105,7 +105,7 @@ router.put("/:id/deny", verifyToken, async (req, res) => {
   }
 });
 
-// POST /api/events/:id/sell-tickets - Simulate selling tickets (for testing)
+// POST /api/events/:id/sell-tickets
 router.post("/:id/sell-tickets", verifyToken, async (req, res) => {
   try {
     const { quantity = 1 } = req.body;

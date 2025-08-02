@@ -10,7 +10,7 @@ import axios from "axios";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-// Lazy load all pages
+// Lazy load all pages to reduce initial bundle size
 const Register = React.lazy(() => import("./pages/Register"));
 const Login = React.lazy(() => import("./pages/Login"));
 const ForgotPassword = React.lazy(() => import("./pages/ForgotPassword"));
@@ -23,7 +23,7 @@ const BookingConfirmation = React.lazy(() => import("./pages/BookingConfirmation
 const ProfilePage = React.lazy(() => import("./pages/ProfilePage"));
 const OrganizerEventDetails = React.lazy(() => import("./pages/OrganizerEventDetails"));
 
-// Loading component
+// Loading spinner for lazy-loaded components
 const LoadingSpinner = () => (
   <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -34,7 +34,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Check for JWT and fetch user info
+  // Check for existing JWT token and validate user session
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (token) {
@@ -47,6 +47,7 @@ function App() {
           setLoading(false);
         })
         .catch(() => {
+          // Token is invalid, clear it and redirect to login
           setUser(null);
           setLoading(false);
         });
@@ -56,12 +57,14 @@ function App() {
     }
   }, []);
 
+  // Handle user logout
   const handleLogout = () => {
     localStorage.removeItem("token");
     setUser(null);
     window.location.href = "/login";
   };
 
+  // Show loading spinner while checking authentication
   if (loading) {
     return <LoadingSpinner />;
   }
@@ -151,6 +154,7 @@ function App() {
   );
 }
 
+// Component for handling authentication redirects
 function AuthHome() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50">

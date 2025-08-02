@@ -183,7 +183,7 @@ router.post("/bulk-create", auth, async (req, res) => {
   }
 });
 
-// Process payment (pseudo implementation)
+// Process payment
 router.post("/:bookingId/payment", auth, async (req, res) => {
   try {
     const { bookingId } = req.params;

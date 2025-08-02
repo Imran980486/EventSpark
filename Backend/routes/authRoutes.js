@@ -281,7 +281,7 @@ router.get("/me", auth, async (req, res) => {
 
 // --- Admin User Management ---
 
-// Fetch all users, grouped by role (admin only)
+// Fetch all users, grouped by role
 // TODO: Add admin authentication middleware for production
 router.get("/users", async (req, res) => {
   try {
@@ -297,7 +297,7 @@ router.get("/users", async (req, res) => {
   }
 });
 
-// Add a new user (admin/organizer), send invite email (admin only)
+// Add a new user, send invite email
 // TODO: Add admin authentication middleware for production
 router.post("/users", async (req, res) => {
   try {
@@ -333,7 +333,7 @@ router.post("/users", async (req, res) => {
   }
 });
 
-// Update user role (admin only)
+// Update user role
 // TODO: Add admin authentication middleware for production
 router.patch("/users/role", async (req, res) => {
   try {

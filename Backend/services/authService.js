@@ -258,7 +258,7 @@ const verifyEmailOTP = async (email, otp) => {
   }
 };
 
-// Create user and send invite (admin/organizer)
+// Create user and send invite
 const createUserAndSendInvite = async ({ name, email, role }) => {
   // Check if user already exists
   let user = await User.findOne({ email });
@@ -279,7 +279,7 @@ const createUserAndSendInvite = async ({ name, email, role }) => {
       message: `User role updated to ${role} and notified by email.`,
     };
   }
-  // Generate a random password (temporary)
+  // Generate a random password
   const tempPassword = crypto.randomBytes(8).toString("hex");
   // Generate reset token for password setup
   const otp = generateOTP();

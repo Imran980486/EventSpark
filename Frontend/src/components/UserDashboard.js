@@ -14,7 +14,7 @@ import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import EventSkeletonGrid from "./EventSkeletonGrid";
 
-// Helper to format time to 12-hour with AM/PM
+// Converts 24-hour time format to 12-hour with AM/PM
 function formatTimeTo12Hour(time24) {
   if (!time24) return "";
   const [hourStr, minuteStr] = time24.split(":");
@@ -26,9 +26,9 @@ function formatTimeTo12Hour(time24) {
   return `${hour}:${minute} ${ampm}`;
 }
 
-// Helper to compare dates without timezone issues
+// Compares two dates ignoring timezone differences
 function isSameDate(date1, date2) {
-  // If date1 is a string (like "2025-07-30"), parse it properly
+  // Handle string dates like "2025-07-30"
   let d1;
   if (typeof date1 === "string") {
     const [year, month, day] = date1.split("-").map(Number);
@@ -46,7 +46,7 @@ function isSameDate(date1, date2) {
   );
 }
 
-// Helper to create a date object from a date string without timezone issues
+// Creates a date object from string, avoiding timezone issues
 function parseDateString(dateString) {
   const [year, month, day] = dateString.split("-").map(Number);
   return new Date(year, month - 1, day); // month is 0-indexed in Date constructor
@@ -54,19 +54,24 @@ function parseDateString(dateString) {
 
 const UserDashboard = () => {
   const location = useLocation();
+  
+  // Set initial tab based on navigation state or default to browse
   const [activeTab, setActiveTab] = useState(() => {
     if (location.state && location.state.activeTab) {
       return location.state.activeTab;
     }
     return "browse";
   });
+  
+  // Main data states
   const [events, setEvents] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
-  // Track expanded state for each event by ID
-  const [expandedEvents, setExpandedEvents] = useState({});
+  
+  // UI state management
+  const [expandedEvents, setExpandedEvents] = useState({}); // tracks which events are expanded
   const [ticketView, setTicketView] = useState("list"); // 'list' or 'calendar'
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState(null);
@@ -78,21 +83,22 @@ const UserDashboard = () => {
   const [eventCalendarDate, setEventCalendarDate] = useState(null);
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [eventModalOpen, setEventModalOpen] = useState(false);
+  
+  // Cancellation modal states
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [selectedBookingsToCancel, setSelectedBookingsToCancel] = useState([]);
   const [cancelling, setCancelling] = useState(false);
-  const [showTicketSelectionModal, setShowTicketSelectionModal] =
-    useState(false);
-  const [selectedEventForCancellation, setSelectedEventForCancellation] =
-    useState(null);
-  const [selectedTicketsForCancellation, setSelectedTicketsForCancellation] =
-    useState([]);
+  const [showTicketSelectionModal, setShowTicketSelectionModal] = useState(false);
+  const [selectedEventForCancellation, setSelectedEventForCancellation] = useState(null);
+  const [selectedTicketsForCancellation, setSelectedTicketsForCancellation] = useState([]);
 
+  // Load events and bookings on component mount
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       setError(null);
       try {
+        // Fetch both events and bookings in parallel
         const [eventsData, bookingsData] = await Promise.all([
           fetchEvents(),
           getUserBookings(),
@@ -100,10 +106,12 @@ const UserDashboard = () => {
         setEvents(eventsData);
         setBookings(bookingsData);
       } catch (err) {
-        setError("Failed to load data");
+        setError(err.message);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
+
     loadData();
   }, []);
 
@@ -140,6 +148,7 @@ const UserDashboard = () => {
 
   // Use real bookings data instead of mock data
 
+  // Available event categories for filtering
   const categories = [
     "All",
     "Technology",
@@ -151,6 +160,7 @@ const UserDashboard = () => {
   ];
   const [selectedCategory, setSelectedCategory] = useState("All");
 
+  // Returns appropriate CSS classes for booking status colors
   const getStatusColor = (status) => {
     switch (status) {
       case "confirmed":
@@ -164,7 +174,7 @@ const UserDashboard = () => {
     }
   };
 
-  // Helper: filter events by date range
+  // Filters events based on selected date range
   const filterEventsByDateRange = (events, range) => {
     if (!range[0] && !range[1]) return events;
     return events.filter((ev) => {
@@ -175,13 +185,14 @@ const UserDashboard = () => {
     });
   };
 
-  // Cancel ticket function
+  // Handles bulk cancellation of selected tickets
   const handleCancelTickets = async () => {
     if (selectedTicketsForCancellation.length === 0) return;
 
     setCancelling(true);
     try {
       const token = localStorage.getItem("token");
+      // Cancel all selected bookings in parallel
       const promises = selectedTicketsForCancellation.map((bookingId) =>
         fetch(
           `${process.env.REACT_APP_API_URL}/api/bookings/${bookingId}/cancel`,
@@ -197,10 +208,11 @@ const UserDashboard = () => {
 
       await Promise.all(promises);
 
-      // Refresh bookings data
+      // Refresh bookings data after cancellation
       const updatedBookings = await getUserBookings();
       setBookings(updatedBookings);
 
+      // Reset modal states
       setShowCancelModal(false);
       setShowTicketSelectionModal(false);
       setSelectedTicketsForCancellation([]);
@@ -217,7 +229,7 @@ const UserDashboard = () => {
     }
   };
 
-  // Handle ticket selection for cancellation
+  // Toggles ticket selection for cancellation
   const handleTicketSelection = (bookingId) => {
     setSelectedTicketsForCancellation((prev) => {
       if (prev.includes(bookingId)) {
@@ -228,14 +240,14 @@ const UserDashboard = () => {
     });
   };
 
-  // Open ticket selection modal
+  // Opens the ticket selection modal for a specific event
   const openTicketSelectionModal = (eventGroup) => {
     setSelectedEventForCancellation(eventGroup);
     setSelectedTicketsForCancellation([]);
     setShowTicketSelectionModal(true);
   };
 
-  // Update formatDateLabel to include the year
+  // Formats date for display in calendar view
   const formatDateLabel = (dateStr) => {
     const date = new Date(dateStr);
     return (

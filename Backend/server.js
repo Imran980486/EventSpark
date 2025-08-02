@@ -9,8 +9,7 @@ const app = express();
 const PORT = process.env.PORT || 8080;
 const rateLimit = require('express-rate-limit');
 
-
-// Rate limiting configuration
+// Rate limiting to prevent abuse - 100 requests per 15 minutes per IP
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 100, // limit each IP to 100 requests per windowMs
@@ -22,7 +21,7 @@ const limiter = rateLimit({
     legacyHeaders: false, // Disable the `X-RateLimit-*` headers
 });
 
-// MongoDB Connection
+// Connect to MongoDB with optimized settings
 mongoose
   .connect(
     process.env.MONGODB_URI || "mongodb://localhost:27017/eventspark-dev",
@@ -34,12 +33,13 @@ mongoose
   .then(() => console.log("Connected to MongoDB"))
   .catch((err) => console.error("MongoDB connection error:", err));
 
-// Middleware
-app.use(helmet());
-app.use(morgan("combined"));
-app.use(express.json());
-app.use(compression());
-/* ───────────  CORS configuration  ─────────── */
+// Security and performance middleware
+app.use(helmet()); // Security headers
+app.use(morgan("combined")); // Request logging
+app.use(express.json()); // Parse JSON bodies
+app.use(compression()); // Compress responses
+
+// CORS configuration for frontend access
 const allowedProd = [
   "https://event-spark-self.vercel.app",
   "https://event-spark-prod.vercel.app",
@@ -49,30 +49,31 @@ const allowedProd = [
 app.use(
   cors({
     origin: (origin, cb) => {
-      // allow requests with no Origin header (mobile apps, curl, etc.)
+      // Allow requests with no Origin header (mobile apps, curl, etc.)
       if (!origin) return cb(null, true);
 
-      // allow any localhost:* in dev
+      // Allow any localhost:* in development
       if (origin.startsWith("http://localhost")) return cb(null, true);
 
-      // allow the two Vercel front-end URLs in prod
+      // Allow the two Vercel front-end URLs in production
       return allowedProd.includes(origin)
         ? cb(null, true)
         : cb(new Error(`CORS blocked for origin: ${origin}`));
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-    credentials: true, // set to true only if you send cookies / auth headers
+    credentials: true, // Allow cookies/auth headers
   })
 );
 
-/* ───────────  Routes  ─────────── */
+// API routes
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api", require("./routes/healthRoutes"));
 app.use("/api/events", require("./routes/eventRoutes"));
 app.use("/api/bookings", require("./routes/bookingRoutes"));
-app.use('/api/', limiter);
-// Error handling middleware
+app.use('/api/', limiter); // Apply rate limiting to all API routes
+
+// Global error handler
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({
@@ -81,7 +82,7 @@ app.use((err, req, res, next) => {
   });
 });
 
-// 404 handler
+// 404 handler for unmatched routes
 app.use("*", (req, res) => {
   res.status(404).json({
     success: false,
