@@ -67,7 +67,7 @@ router.post("/create", auth, async (req, res) => {
     const userId = req.user.id;
 
     // Validate event exists
-    const event = await Event.findById(eventId);
+    const event = await Event.findById(eventId).lean();
     if (!event) {
       return res.status(404).json({ message: "Event not found" });
     }
@@ -77,7 +77,7 @@ router.post("/create", auth, async (req, res) => {
       eventId,
       seatNumber,
       status: "active",
-    });
+    }).lean();
 
     if (existingBooking) {
       return res.status(400).json({ message: "Seat is already booked" });
