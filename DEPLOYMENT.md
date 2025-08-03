@@ -1,20 +1,20 @@
-# 🚀 EventSpark Deployment Guide
+# EventSpark Deployment Guide
 
 A comprehensive guide for deploying the EventSpark event management platform to production environments.
 
-## 📋 Table of Contents
+## Table of Contents
 
-- [Architecture Overview](#-architecture-overview)
-- [Prerequisites](#-prerequisites)
-- [Backend Deployment (Render)](#-backend-deployment-render)
-- [Frontend Deployment (Vercel)](#-frontend-deployment-vercel)
-- [Database Setup (MongoDB Atlas)](#-database-setup-mongodb-atlas)
-- [Environment Configuration](#-environment-configuration)
-- [CI/CD Pipeline](#-cicd-pipeline)
-- [Monitoring & Health Checks](#-monitoring--health-checks)
-- [Troubleshooting](#-troubleshooting)
+- [Architecture Overview](#architecture-overview)
+- [Prerequisites](#prerequisites)
+- [Backend Deployment (Render)](#backend-deployment-render)
+- [Frontend Deployment (Vercel)](#frontend-deployment-vercel)
+- [Database Setup (MongoDB Atlas)](#database-setup-mongodb-atlas)
+- [Environment Configuration](#environment-configuration)
+- [CI/CD Pipeline](#cicd-pipeline)
+- [Monitoring & Health Checks](#monitoring--health-checks)
+- [Troubleshooting](#troubleshooting)
 
-## 🏗️ Architecture Overview
+## Architecture Overview
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
@@ -27,7 +27,7 @@ A comprehensive guide for deploying the EventSpark event management platform to 
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
-## ✅ Prerequisites
+## Prerequisites
 
 Before deploying, ensure you have:
 
@@ -38,7 +38,7 @@ Before deploying, ensure you have:
 - **AWS Account** (optional, for S3 file storage)
 - **Email Service** (Gmail or SendGrid)
 
-## 🔧 Backend Deployment (Render)
+## Backend Deployment (Render)
 
 ### Step 1: Prepare Backend for Deployment
 
@@ -115,7 +115,7 @@ Before deploying, ensure you have:
      -d '{"name":"Test User","email":"test@example.com","password":"password123","phoneNumber":"+1234567890","role":"user"}'
    ```
 
-## 🎨 Frontend Deployment (Vercel)
+## Frontend Deployment (Vercel)
 
 ### Step 1: Prepare Frontend for Deployment
 
@@ -172,7 +172,7 @@ Before deploying, ensure you have:
    - Test registration, login, and event creation
    - Verify all features work correctly
 
-## 🗄️ Database Setup (MongoDB Atlas)
+## Database Setup (MongoDB Atlas)
 
 ### Step 1: Create MongoDB Atlas Cluster
 
@@ -211,7 +211,7 @@ Before deploying, ensure you have:
 3. **Add to environment variables**:
    - Use this connection string in your Render environment variables as `MONGODB_URI`
 
-## ⚙️ Environment Configuration
+## Environment Configuration
 
 ### Backend Environment Variables (Render)
 
@@ -249,7 +249,7 @@ REACT_APP_API_URL=https://your-backend-url.onrender.com
 node scripts/generateSecret.js
 ```
 
-## 🔄 CI/CD Pipeline
+## CI/CD Pipeline
 
 ### GitHub Actions Workflows
 
@@ -286,7 +286,7 @@ graph LR
     E --> F[Health Check]
 ```
 
-## 📊 Monitoring & Health Checks
+## Monitoring & Health Checks
 
 ### Backend Health Check
 
@@ -318,7 +318,7 @@ graph LR
    - View connection metrics
    - Check storage usage
 
-## 🔧 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -404,7 +404,7 @@ graph LR
      -d '{"name":"Test","email":"test@example.com","password":"password123","phoneNumber":"+1234567890","role":"user"}'
    ```
 
-## 🚀 Production Checklist
+## Production Checklist
 
 Before going live, ensure:
 
@@ -420,7 +420,7 @@ Before going live, ensure:
 - [ ] **Backup strategy** for database
 - [ ] **Documentation** updated with production URLs
 
-## 📞 Support
+## Support
 
 If you encounter issues:
 
@@ -430,7 +430,7 @@ If you encounter issues:
 4. **Create an issue** on GitHub with detailed information
 5. **Contact support** with specific error messages
 
-## 🔄 Updates & Maintenance
+## Updates & Maintenance
 
 ### Regular Maintenance Tasks
 
@@ -465,6 +465,6 @@ When updating the application:
 
 ---
 
-**🎉 Congratulations! Your EventSpark platform is now deployed and ready to use!**
+**Congratulations! Your EventSpark platform is now deployed and ready to use!**
 
 For additional help or questions, please refer to the main [README.md](README.md) or create an issue on GitHub.
