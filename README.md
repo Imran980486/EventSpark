@@ -2,11 +2,6 @@
 
 A comprehensive full-stack event management platform that enables users to create, discover, and book events with advanced features like dynamic pricing, QR code tickets, and role-based access control.
 
-![EventSpark Logo](https://img.shields.io/badge/EventSpark-Platform-blue?style=for-the-badge&logo=react)
-![Node.js](https://img.shields.io/badge/Node.js-18+-green?style=for-the-badge&logo=node.js)
-![React](https://img.shields.io/badge/React-18-blue?style=for-the-badge&logo=react)
-![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-green?style=for-the-badge&logo=mongodb)
-
 ## Live Demo
 
 - **Frontend**: [EventSpark Production](https://event-spark-prod.vercel.app)
@@ -429,12 +424,5 @@ If you have any questions or need help:
 
 ---
 
-<div align="center">
-
 **Made with ❤️ by the EventSpark Team**
 Thank You
-[![GitHub stars](https://img.shields.io/github/stars/Imran980486/eventspark?style=social)](https://github.com/Imran980486/eventspark)
-[![GitHub forks](https://img.shields.io/github/forks/Imran980486/eventspark?style=social)](https://github.com/Imran980486/eventspark)
-[![GitHub issues](https://img.shields.io/github/issues/Imran980486/eventspark)](https://github.com/Imran980486/eventspark/issues)
-
-</div>
