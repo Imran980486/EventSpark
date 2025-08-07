@@ -1,264 +1,470 @@
 # EventSpark Deployment Guide
 
-This guide covers deploying the EventSpark application with an Express.js backend on Render and a React frontend on Vercel.
+A comprehensive guide for deploying the EventSpark event management platform to production environments.
+
+## Table of Contents
+
+- [Architecture Overview](#architecture-overview)
+- [Prerequisites](#prerequisites)
+- [Backend Deployment (Render)](#backend-deployment-render)
+- [Frontend Deployment (Vercel)](#frontend-deployment-vercel)
+- [Database Setup (MongoDB Atlas)](#database-setup-mongodb-atlas)
+- [Environment Configuration](#environment-configuration)
+- [CI/CD Pipeline](#cicd-pipeline)
+- [Monitoring & Health Checks](#monitoring--health-checks)
+- [Troubleshooting](#troubleshooting)
 
 ## Architecture Overview
 
-- **Backend**: Express.js application deployed on Render
-- **Frontend**: React application deployed on Vercel
-- **CI/CD**: GitHub Actions for testing, Render and Vercel handle deployments
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Frontend      │    │    Backend      │    │   Database      │
+│   (Vercel)      │◄──►│   (Render)      │◄──►│  (MongoDB Atlas)│
+│                 │    │                 │    │                 │
+│ • React App     │    │ • Express.js    │    │ • User Data     │
+│ • Tailwind CSS  │    │ • JWT Auth      │    │ • Events        │
+│ • API Calls     │    │ • File Upload   │    │ • Bookings      │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+```
+
+## Prerequisites
+
+Before deploying, ensure you have:
+
+- **GitHub Account** with repository access
+- **Render Account** for backend hosting
+- **Vercel Account** for frontend hosting
+- **MongoDB Atlas Account** for database
+- **AWS Account** (optional, for S3 file storage)
+- **Email Service** (Gmail or SendGrid)
 
 ## Backend Deployment (Render)
 
-### Prerequisites
+### Step 1: Prepare Backend for Deployment
 
-- Render account
-- GitHub repository connected to Render
+1. **Ensure your backend is ready**:
+   ```bash
+   cd Backend
+   npm install
+   npm test  # Run tests to ensure everything works
+   ```
 
-### Deployment Steps
+2. **Check your `render.yaml`**:
+   ```yaml
+   services:
+     - type: web
+       name: eventspark-backend
+       env: docker
+       plan: free
+       autoDeploy: true
+       healthCheckPath: /api/health
+   ```
 
-1. **Create a new Web Service on Render**
+### Step 2: Deploy to Render
 
+1. **Create Render Account**:
    - Go to [Render Dashboard](https://dashboard.render.com/)
+   - Sign up with your GitHub account
+
+2. **Create New Web Service**:
    - Click "New +" → "Web Service"
    - Connect your GitHub repository
+   - Select the repository containing EventSpark
 
-2. **Configure the Web Service**
+3. **Configure the Service**:
+   ```
+   Name: eventspark-backend
+   Environment: Docker
+   Region: Choose closest to your users
+   Branch: main (or your production branch)
+   Root Directory: Backend
+   Build Command: (leave empty, uses Dockerfile)
+   Start Command: (leave empty, uses Dockerfile)
+   ```
 
-   - **Name**: `eventspark-backend`
-   - **Environment**: `Node`
-   - **Build Command**: `npm ci --only=production`
-   - **Start Command**: `npm start`
-   - **Health Check Path**: `/api/health`
+4. **Set Environment Variables**:
+   ```
+   NODE_ENV=production
+   MONGODB_URI=your-mongodb-atlas-connection-string
+   JWT_SECRET=your-super-secure-jwt-secret
+   EMAIL_USER=your-email@gmail.com
+   EMAIL_PASSWORD=your-app-password
+   AWS_ACCESS_KEY_ID=your-aws-access-key (optional)
+   AWS_SECRET_ACCESS_KEY=your-aws-secret-key (optional)
+   AWS_S3_BUCKET=your-s3-bucket-name (optional)
+   ```
 
-3. **Environment Variables**
+5. **Deploy**:
+   - Click "Create Web Service"
+   - Render will automatically build and deploy your backend
+   - Wait for the build to complete (usually 5-10 minutes)
 
-   - `NODE_ENV`: `production`
-   - `PORT`: `8080` (optional, Render will set this automatically)
+### Step 3: Verify Backend Deployment
 
-4. **Auto-Deploy Settings**
-   - Enable auto-deploy for the `main` branch
-   - Enable auto-deploy for the `dev` branch (if you want separate dev environment)
+1. **Check Health Endpoint**:
+   ```bash
+   curl https://your-app-name.onrender.com/api/health
+   ```
+   Should return: `"EventSpark Auth Backend is running!"`
 
-### Render Configuration
-
-The `render.yaml` file in the Backend directory contains the service configuration:
-
-```yaml
-services:
-  - type: web
-    name: eventspark-backend
-    env: node
-    buildCommand: npm ci --only=production
-    startCommand: npm start
-    envVars:
-      - key: NODE_ENV
-        value: production
-    healthCheckPath: /api/health
-    autoDeploy: true
-```
-
-### Backend URL
-
-After deployment, your backend will be available at:
-
-- Production: `https://your-app-name.onrender.com`
-- Development: `https://your-dev-app-name.onrender.com`
+2. **Test API Endpoints**:
+   ```bash
+   # Test registration
+   curl -X POST https://your-app-name.onrender.com/api/auth/signup \
+     -H "Content-Type: application/json" \
+     -d '{"name":"Test User","email":"test@example.com","password":"password123","phoneNumber":"+1234567890","role":"user"}'
+   ```
 
 ## Frontend Deployment (Vercel)
 
-### Prerequisites
+### Step 1: Prepare Frontend for Deployment
 
-- Vercel account
-- GitHub repository connected to Vercel
+1. **Ensure your frontend is ready**:
+   ```bash
+   cd Frontend
+   npm install
+   npm run build  # Test the build process
+   ```
 
-### Deployment Steps
+2. **Check your environment variables**:
+   Create a `.env.production` file:
+   ```env
+   REACT_APP_API_URL=https://your-backend-url.onrender.com
+   ```
 
-1. **Import Project to Vercel**
+### Step 2: Deploy to Vercel
 
+1. **Create Vercel Account**:
    - Go to [Vercel Dashboard](https://vercel.com/dashboard)
+   - Sign up with your GitHub account
+
+2. **Import Project**:
    - Click "New Project"
    - Import your GitHub repository
+   - Select the repository containing EventSpark
 
-2. **Configure Build Settings**
+3. **Configure Build Settings**:
+   ```
+   Framework Preset: Create React App
+   Root Directory: Frontend
+   Build Command: npm run build
+   Output Directory: build
+   Install Command: npm install
+   ```
 
-   - **Framework Preset**: `Create React App`
-   - **Root Directory**: `Frontend`
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `build`
+4. **Set Environment Variables**:
+   ```
+   REACT_APP_API_URL=https://your-backend-url.onrender.com
+   ```
 
-3. **Environment Variables**
+5. **Deploy**:
+   - Click "Deploy"
+   - Vercel will automatically build and deploy your frontend
+   - Wait for the build to complete (usually 3-5 minutes)
 
-   - `REACT_APP_BACKEND_URL`: Your Render backend URL (e.g., `https://your-app-name.onrender.com`)
+### Step 3: Verify Frontend Deployment
 
-4. **Deployment Settings**
-   - Enable auto-deploy for the `main` branch
-   - Enable auto-deploy for the `dev` branch (if you want separate dev environment)
+1. **Check the deployed URL**:
+   - Your app will be available at `https://your-app-name.vercel.app`
 
-### Vercel Configuration
+2. **Test the application**:
+   - Navigate to the deployed URL
+   - Test registration, login, and event creation
+   - Verify all features work correctly
 
-The `vercel.json` file in the Frontend directory contains the deployment configuration:
+## Database Setup (MongoDB Atlas)
 
-```json
-{
-  "version": 2,
-  "builds": [
-    {
-      "src": "package.json",
-      "use": "@vercel/static-build",
-      "config": {
-        "distDir": "build"
-      }
-    }
-  ],
-  "routes": [
-    {
-      "src": "/static/(.*)",
-      "dest": "/static/$1"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/index.html"
-    }
-  ],
-  "env": {
-    "REACT_APP_BACKEND_URL": "@backend_url"
-  }
-}
+### Step 1: Create MongoDB Atlas Cluster
+
+1. **Sign up for MongoDB Atlas**:
+   - Go to [MongoDB Atlas](https://www.mongodb.com/atlas)
+   - Create a free account
+
+2. **Create a Cluster**:
+   - Choose "Shared" → "M0 Free"
+   - Select your preferred cloud provider and region
+   - Click "Create"
+
+3. **Configure Database Access**:
+   - Go to "Database Access"
+   - Create a new database user
+   - Set username and password
+   - Grant "Read and write to any database" permissions
+
+4. **Configure Network Access**:
+   - Go to "Network Access"
+   - Click "Add IP Address"
+   - Choose "Allow Access from Anywhere" (0.0.0.0/0)
+
+### Step 2: Get Connection String
+
+1. **Get your connection string**:
+   - Go to "Database" → "Connect"
+   - Choose "Connect your application"
+   - Copy the connection string
+
+2. **Format the connection string**:
+   ```
+   mongodb+srv://username:password@cluster.mongodb.net/eventspark?retryWrites=true&w=majority
+   ```
+
+3. **Add to environment variables**:
+   - Use this connection string in your Render environment variables as `MONGODB_URI`
+
+## Environment Configuration
+
+### Backend Environment Variables (Render)
+
+```env
+# Server Configuration
+NODE_ENV=production
+PORT=8080
+
+# Database Configuration
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/eventspark?retryWrites=true&w=majority
+
+# JWT Configuration
+JWT_SECRET=your-super-secure-jwt-secret-at-least-32-characters-long
+
+# Email Configuration (Gmail)
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASSWORD=your-app-password
+
+# AWS S3 Configuration (Optional)
+AWS_ACCESS_KEY_ID=your-aws-access-key
+AWS_SECRET_ACCESS_KEY=your-aws-secret-key
+AWS_S3_BUCKET=your-s3-bucket-name
 ```
 
-### Frontend URL
+### Frontend Environment Variables (Vercel)
 
-After deployment, your frontend will be available at:
+```env
+REACT_APP_API_URL=https://your-backend-url.onrender.com
+```
 
-- Production: `https://your-app-name.vercel.app`
-- Development: `https://your-dev-app-name.vercel.app`
+### Generate Secure JWT Secret
+
+```bash
+# Run this in your backend directory
+node scripts/generateSecret.js
+```
 
 ## CI/CD Pipeline
 
 ### GitHub Actions Workflows
 
-The project includes four GitHub Actions workflows:
+The project includes automated CI/CD workflows:
 
-1. **backend-dev.yml**: Tests backend on dev branch pushes
-2. **backend-prod.yml**: Tests backend on main branch pushes
-3. **frontend-dev.yml**: Tests frontend on dev branch pushes
-4. **frontend-prod.yml**: Tests frontend on main branch pushes
+1. **Backend Development** (`.github/workflows/backend-dev.yml`):
+   - Triggers on push to `dev` branch
+   - Runs tests and builds backend
+   - Deploys to development environment
 
-### Workflow Features
+2. **Backend Production** (`.github/workflows/backend-prod.yml`):
+   - Triggers on push to `main` branch
+   - Runs tests and builds backend
+   - Deploys to production environment
 
-- **Testing**: Runs unit tests for both backend and frontend
-- **Building**: Builds the applications to ensure they compile correctly
-- **Deployment**: Render and Vercel handle deployments automatically based on branch pushes
+3. **Frontend Development** (`.github/workflows/frontend-dev.yml`):
+   - Triggers on push to `dev` branch
+   - Runs tests and builds frontend
+   - Deploys to development environment
 
-## Environment Setup
+4. **Frontend Production** (`.github/workflows/frontend-prod.yml`):
+   - Triggers on push to `main` branch
+   - Runs tests and builds frontend
+   - Deploys to production environment
 
-### Development Environment
+### Workflow Process
 
-1. **Backend**: Runs on `http://localhost:8080`
-2. **Frontend**: Runs on `http://localhost:3000`
-3. **CORS**: Configured to allow localhost connections
-
-### Production Environment
-
-1. **Backend**: HTTPS endpoint on Render
-2. **Frontend**: HTTPS endpoint on Vercel
-3. **CORS**: Configured to allow Vercel and Render domains
-
-## Environment Variables
-
-### Frontend Environment Variables
-
-Create a `.env` file in the Frontend directory:
-
-```env
-REACT_APP_BACKEND_URL=http://localhost:8080
+```mermaid
+graph LR
+    A[Push to GitHub] --> B[GitHub Actions]
+    B --> C[Run Tests]
+    C --> D[Build Application]
+    D --> E[Deploy to Platform]
+    E --> F[Health Check]
 ```
 
-For production, set this in Vercel's environment variables to your Render backend URL.
-
-### Backend Environment Variables
-
-- `NODE_ENV`: Set to `production` for production deployments
-- `PORT`: Server port (optional, defaults to 8080)
-
-## Monitoring and Health Checks
+## Monitoring & Health Checks
 
 ### Backend Health Check
 
 - **Endpoint**: `/api/health`
-- **Response**: `"Calculator Backend is running!"`
-- **Used by**: Render for health monitoring
+- **Expected Response**: `"EventSpark Auth Backend is running!"`
+- **Frequency**: Every 30 seconds (Render)
+- **Timeout**: 3 seconds
 
 ### Frontend Health Check
 
 - **Endpoint**: Root path `/`
-- **Response**: React application
-- **Used by**: Vercel for health monitoring
+- **Expected Response**: React application loads
+- **Frequency**: Every deployment (Vercel)
+
+### Monitoring Tools
+
+1. **Render Dashboard**:
+   - View logs and metrics
+   - Monitor resource usage
+   - Check deployment status
+
+2. **Vercel Dashboard**:
+   - View deployment history
+   - Monitor performance
+   - Check function logs
+
+3. **MongoDB Atlas**:
+   - Monitor database performance
+   - View connection metrics
+   - Check storage usage
 
 ## Troubleshooting
 
 ### Common Issues
 
-1. **CORS Errors**
+#### 1. Backend Won't Start
 
-   - Ensure the backend CORS configuration includes your Vercel domain
-   - Check that the frontend is using the correct backend URL
+**Symptoms**: Build fails or service won't start
 
-2. **Build Failures**
+**Solutions**:
+```bash
+# Check logs in Render dashboard
+# Verify environment variables are set correctly
+# Ensure MongoDB connection string is valid
+# Check if all dependencies are in package.json
+```
 
-   - Check that all dependencies are properly installed
-   - Verify that the build commands are correct in Render/Vercel
+#### 2. Frontend Build Fails
 
-3. **Health Check Failures**
+**Symptoms**: Vercel build fails
 
-   - Ensure the health check endpoint is accessible
-   - Check that the application is starting correctly
+**Solutions**:
+```bash
+# Check if REACT_APP_API_URL is set correctly
+# Verify all dependencies are in package.json
+# Check for TypeScript errors
+# Ensure build command is correct
+```
 
-4. **Environment Variable Issues**
-   - Verify that environment variables are set correctly in Vercel
-   - Ensure the frontend is using the correct backend URL
+#### 3. Database Connection Issues
+
+**Symptoms**: Backend can't connect to MongoDB
+
+**Solutions**:
+```bash
+# Verify MongoDB Atlas cluster is running
+# Check network access settings
+# Ensure connection string is correct
+# Verify database user credentials
+```
+
+#### 4. CORS Errors
+
+**Symptoms**: Frontend can't communicate with backend
+
+**Solutions**:
+```bash
+# Check CORS configuration in backend
+# Verify frontend URL is in allowed origins
+# Ensure environment variables are set correctly
+```
 
 ### Debugging Steps
 
-1. **Check Render Logs**
+1. **Check Logs**:
+   - Render: Go to your service dashboard → "Logs"
+   - Vercel: Go to your project → "Functions" → "Logs"
 
-   - Go to your Render service dashboard
-   - View the logs for any error messages
+2. **Test Locally**:
+   ```bash
+   # Backend
+   cd Backend
+   npm install
+   npm start
 
-2. **Check Vercel Logs**
+   # Frontend
+   cd Frontend
+   npm install
+   npm start
+   ```
 
-   - Go to your Vercel project dashboard
-   - View the function logs for any error messages
+3. **Verify Environment Variables**:
+   - Check all required variables are set
+   - Ensure no typos in variable names
+   - Verify sensitive data is correct
 
-3. **Test Locally**
-   - Run both applications locally to ensure they work
-   - Test the API endpoints manually
+4. **Test API Endpoints**:
+   ```bash
+   # Test health endpoint
+   curl https://your-backend-url.onrender.com/api/health
 
-## Security Considerations
+   # Test registration
+   curl -X POST https://your-backend-url.onrender.com/api/auth/signup \
+     -H "Content-Type: application/json" \
+     -d '{"name":"Test","email":"test@example.com","password":"password123","phoneNumber":"+1234567890","role":"user"}'
+   ```
 
-1. **HTTPS**: Both Render and Vercel provide HTTPS by default
-2. **CORS**: Configured to only allow specific domains
-3. **Environment Variables**: Sensitive data should be stored as environment variables
-4. **Input Validation**: Backend validates all calculator inputs
-5. **Security Headers**: Helmet.js provides security headers
+## Production Checklist
 
-## Cost Considerations
+Before going live, ensure:
 
-### Render Pricing
+- [ ] **Backend deployed** and health check passes
+- [ ] **Frontend deployed** and loads correctly
+- [ ] **Database connected** and accessible
+- [ ] **Environment variables** configured correctly
+- [ ] **Email service** working (test registration)
+- [ ] **File upload** working (if using S3)
+- [ ] **All tests passing** in CI/CD pipeline
+- [ ] **Security measures** in place (HTTPS, CORS, etc.)
+- [ ] **Monitoring** set up and working
+- [ ] **Backup strategy** for database
+- [ ] **Documentation** updated with production URLs
 
-- **Free Tier**: 750 hours/month for web services
-- **Paid Plans**: Starting at $7/month for additional resources
+## Support
 
-### Vercel Pricing
+If you encounter issues:
 
-- **Free Tier**: Unlimited deployments for personal projects
-- **Pro Plan**: $20/month for team features and advanced analytics
+1. **Check the logs** in Render/Vercel dashboards
+2. **Review this documentation** for common solutions
+3. **Test locally** to isolate the issue
+4. **Create an issue** on GitHub with detailed information
+5. **Contact support** with specific error messages
 
-## Next Steps
+## Updates & Maintenance
 
-1. **Set up monitoring**: Configure logging and monitoring for both services
-2. **Add authentication**: Implement user authentication if needed
-3. **Database integration**: Add a database for persistent data storage
-4. **Custom domain**: Configure custom domains for both services
-5. **SSL certificates**: Both services provide SSL certificates automatically
+### Regular Maintenance Tasks
+
+1. **Update Dependencies**:
+   ```bash
+   # Backend
+   cd Backend && npm update
+
+   # Frontend
+   cd Frontend && npm update
+   ```
+
+2. **Monitor Performance**:
+   - Check Render/Vercel analytics
+   - Monitor database performance
+   - Review error logs
+
+3. **Security Updates**:
+   - Keep dependencies updated
+   - Rotate JWT secrets periodically
+   - Monitor for security vulnerabilities
+
+### Deployment Updates
+
+When updating the application:
+
+1. **Test locally** first
+2. **Push to dev branch** for testing
+3. **Merge to main** for production deployment
+4. **Monitor deployment** and health checks
+5. **Verify functionality** after deployment
+
+---
+
+**Congratulations! Your EventSpark platform is now deployed and ready to use!**
+
+For additional help or questions, please refer to the main [README.md](README.md) or create an issue on GitHub.
